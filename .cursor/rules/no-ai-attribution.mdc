@@ -1,0 +1,34 @@
+---
+description: Never add Cursor or any AI-agent attribution — this repo is the intern's own work for internship approval
+alwaysApply: true
+---
+
+# No AI-agent attribution
+
+This repository is submitted as the intern's own work for internship
+approval. Never add any mark crediting Cursor or any other AI agent.
+
+## Forbidden
+
+- Badges, banners, or text such as "Generated with Cursor",
+  "Created with AI", "AI-assisted", or tool logos in code, comments,
+  docs, README files, notebooks, or generated files.
+- Commit or PR trailers such as `Co-authored-by: Cursor` or any
+  AI-agent co-author / attribution line.
+- File headers, footers, or comments claiming AI authorship.
+- Mentioning AI assistance in docs, commit messages, or PR descriptions.
+
+## Required
+
+- Write and edit everything as the intern's own work, with no
+  attribution to any AI tool.
+- If a tool, template, or generator inserts an AI mark automatically,
+  remove it before committing.
+
+```markdown
+<!-- ❌ BAD: never add -->
+Generated with Cursor · Co-authored-by: Cursor
+
+<!-- ✅ GOOD: no attribution -->
+# medical-image-segmentation-pelvis
+```
