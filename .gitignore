@@ -1,0 +1,16 @@
+Technical_test_internship_FR 7.pdf
+
+# PENGWIN Task 1 local dataset (~7.6 GB) — keep locally, do not upload.
+# Only the documentation (Dataset/README.md) and the empty-folder
+# placeholders are tracked; all .mha images/labels and .zip archives
+# under Dataset/ are ignored.
+Dataset/*
+!Dataset/README.md
+!Dataset/images/
+!Dataset/labels/
+Dataset/images/*
+!Dataset/images/.gitkeep
+Dataset/labels/*
+!Dataset/labels/.gitkeep
+Dataset/**/*.mha
+Dataset/**/*.zip
