@@ -96,23 +96,100 @@ Pour la segmentation du bassin, CTPelvic1K et TotalSegmentator sont les bases d'
 
 Les grands jeux de radiographies pour la détection (PelviXNet, AMERI, Gachon) sont privés, ce qui limite la comparaison directe entre études.
 
-## Métriques d'évaluation
+## Métriques d'évaluation par approche
 
-La segmentation se juge par le recouvrement (Dice, IoU) et par la distance aux contours (HD95, ASSD) ; la détection par l'AUC, la sensibilité et la spécificité. Pour les fractures, un Dice global très élevé peut cacher de mauvais contours de fracture : il faut une métrique locale.
+Chaque approche a ses métriques : recouvrement et distance aux contours pour la segmentation, AUC et sensibilité/spécificité pour la détection, exactitude et F1 pour la classification. Les métriques cliniques et statistiques (comparaison aux lecteurs, intervalles de confiance) s'ajoutent partout. Notation : TP, FP, FN, TN = vrais/faux positifs/négatifs ; A = prédiction, B = vérité terrain.
 
-| Métrique | Ce qu'elle mesure | Où on la trouve |
+### 1. Segmentation anatomique du bassin (os iliaques, sacrum, lombaires)
+
+| Métrique | Définition (formule) | Plage / unité | Utilisée par |
+| --- | --- | --- | --- |
+| Dice (DSC) | 2·vol(A∩B) / (vol(A)+vol(B)) = 2TP / (2TP+FP+FN) | 0 à 1, plus haut = mieux | CTPelvic1K, TotalSegmentator, Liu 2025, Nesheli 2025, Lee 2024, Tongtao 2026, GloLoAtt-Unet, Bonnet |
+| IoU (Jaccard) | vol(A∩B) / vol(A∪B) = TP / (TP+FP+FN) | 0 à 1 | Nesheli 2025, Tongtao 2026, PENGWIN (IoU-A) |
+| mIoU | Moyenne des IoU sur les classes | 0 à 1 | HGSF-Net 2026, Krawczyk 2021 |
+| Distance de Hausdorff (HD) | Pire distance entre les surfaces de A et B | mm | CTPelvic1K (post-traitement SDF : HD réduit de 15,1 %), Li 2025 |
+| HD95 | 95e percentile de la distance de Hausdorff, moins sensible aux points aberrants | mm (CT), pixels (radio) | Liu 2025, PENGWIN, GloLoAtt-Unet, Zhou 2024 |
+| ASSD / ASD | Distance moyenne symétrique entre les surfaces | mm | Liu 2025, PENGWIN, GloLoAtt-Unet, Zhou 2024 |
+| Exactitude, sensibilité, spécificité (par voxel ou pixel) | (TP+TN)/total ; TP/(TP+FN) ; TN/(TN+FP) | 0 à 1 | Nesheli 2025 (UNETR : spécificité 0,993, sensibilité 0,73), Lee 2024 |
+| Différence de volume | Écart relatif entre volumes prédit et réel | % | Rashed 2026 |
+| Accord de surface sous un seuil | % de surface à moins de 2 mm ou 5 mm | % | Rashed 2026 (90 % à 2 mm, 99,9 % à 5 mm) |
+| Erreur sur repères anatomiques | Distance entre repère prédit et repère expert | mm | Rashed 2026 (médiane 5,37 mm) |
+| Taux de correction manuelle | Part des segments à corriger par un expert | % | Rashed 2026 (93,8 % acceptés sans correction) |
+| Temps d'inférence | Temps de calcul par scan | s ou min | Bonnet (2,69 s), Nesheli 2025 (< 1 min), PENGWIN |
+
+### 2. Segmentation des fragments de fracture
+
+Mêmes métriques que la segmentation anatomique, mais calculées **par fragment** et **près de la fracture**, car un Dice global élevé peut cacher une surface de fracture fausse.
+
+| Métrique | Définition | Plage / unité | Utilisée par |
+| --- | --- | --- | --- |
+| IoU-F / IoU-A | IoU par fragment (F) et par structure anatomique (A) | 0 à 1 | PENGWIN 2024 (meilleur IoU-F : 0,930 CT, 0,774 radio) |
+| HD95-F, ASSD-F | Distances calculées sur chaque fragment | mm ou pixels | PENGWIN 2024 |
+| Dice par catégorie de fragment | Dice séparé pour fragment principal et mineurs, par os | 0 à 1 | Liu 2025 (fragments mineurs de l'os iliaque : 0,27 avec max-flow) |
+| Local Dice (LDSC) | Dice limité à un rayon de 10 mm autour de la surface de contact de fracture | 0 à 1 | Liu 2023 (93,8 %), Liu 2025 MedIA (0,940) |
+| HD95 médian | Médiane plutôt que moyenne, pour limiter l'effet des échecs | mm | Liu 2025 |
+| Gestion des labels manquants | Si un fragment manque : HD95 = diamètre, ASSD = rayon de la sphère englobante | mm | Liu 2025 |
+| Accord inter-annotateurs | IoU et Adjusted Rand Index (ARI) entre annotateurs, sert de plafond | 0 à 1 | Liu 2025 (IoU 0,984, ARI 0,993), PENGWIN (IoU-F 0,985) |
+| Erreur de réduction (tâche aval) | Erreur cible, de rotation et de translation après planification | mm, degrés | Liu 2025 MedIA (3,27 mm ; 3,48° ; 2,77 mm) |
+| Classement de challenge | Moyenne des rangs sur chaque métrique, temps de calcul en départage ; stabilité par bootstrap (tau de Kendall) | rang, 0 à 1 | PENGWIN 2024 (tau 0,916 CT) |
+
+### 3. Détection de fracture (présence oui/non, image ou patient)
+
+| Métrique | Définition | Plage / unité | Utilisée par |
+| --- | --- | --- | --- |
+| AUC / AUROC | Aire sous la courbe ROC (sensibilité contre 1 − spécificité, tous seuils) | 0,5 à 1 | PelviXNet (0,973), Chen 2020 (0,977), Rahman 2024, PelFANet, Ukai 2021, Bhuiyan 2026 |
+| AUPRC | Aire sous la courbe précision-rappel, utile si les fractures sont rares | 0 à 1 | PelviXNet (0,963) |
+| Sensibilité (rappel) | TP / (TP+FN) : fractures trouvées | 0 à 1 | Presque toutes les études, méta-analyse Wang 2026 (0,90 poolée) |
+| Spécificité | TN / (TN+FP) : normaux bien classés | 0 à 1 | PelviXNet, Ye 2023, Wang 2026 (0,93 poolée) |
+| Exactitude (accuracy) | (TP+TN) / total | 0 à 1 | Zeng 2023 (0,92), Yılmaz 2025, PelFANet, Wang 2026 |
+| Précision (VPP) | TP / (TP+FP) | 0 à 1 | Ukai 2021 (0,907), Inoue 2022 |
+| F1-score | 2·précision·rappel / (précision+rappel) | 0 à 1 | Inoue 2022 (0,711), Lee S.H. 2024 |
+| Taux de faux positifs sur sujets sains | % de scans sans fracture faussement signalés | % | Ukai 2021 (4 sur 112) |
+| Résultats séparés visibles / invisibles | AUC calculée sur fractures visibles et occultes à part | 0 à 1 | Rahman 2024, PelFANet |
+| Cartes d'activation (Grad-CAM) | Évaluation qualitative : le modèle regarde-t-il la fracture ? | qualitatif | Bhuiyan 2026, Kassem 2023 |
+
+### 4. Localisation de fracture (détection d'objets, boîtes)
+
+| Métrique | Définition | Plage / unité | Utilisée par |
+| --- | --- | --- | --- |
+| Précision, rappel, F1 par boîte | Une détection compte si son IoU avec la boîte vraie dépasse un seuil | 0 à 1 | Ukai 2021, Inoue 2022, Yılmaz 2025 (YOLOv5) |
+| Exactitude de localisation | % de fractures localisées dans la bonne région | 0 à 1 | Zeng 2023 |
+| mAP, FROC (standards du domaine) | Précision moyenne sur les seuils ; sensibilité selon le nombre de faux positifs par image | 0 à 1 | Standards en détection d'objets, non rapportés dans les articles cités ici |
+
+### 5. Classification et gradation (AO/OTA, Tile, types de fractures)
+
+| Métrique | Définition | Plage / unité | Utilisée par |
+| --- | --- | --- | --- |
+| Exactitude par classe et globale | Bonnes prédictions / total, par type A/B/C | 0 à 1 | Lee S.H. 2024 (0,69 à 0,88), Dreizin 2021 (85 % et 74 %) |
+| F1 par classe, macro-moyenne | F1 calculé par classe puis moyenné, robuste au déséquilibre | 0 à 1 | Lee S.H. 2024 (F1 0,47 à 0,80) |
+| AUC par sous-type | Une courbe ROC par type de fracture | 0,5 à 1 | Ye 2023 (types A, B, C de l'acétabulum) |
+| MCC (corrélation de Matthews) | Corrélation entre prédiction et vérité, tient compte des 4 cases de la matrice de confusion | −1 à 1 | Dreizin 2021 |
+| Matrice de confusion | Tableau prédiction × vérité par classe | effectifs | Dreizin 2021, Lee S.H. 2024 |
+| Association aux résultats cliniques | Lien entre grade prédit et transfusion, embolisation, mortalité (test exact de Fisher) | p-valeur | Dreizin 2021 |
+| AUC de pronostic | Prédiction d'instabilité hémodynamique ou de mortalité | 0,5 à 1 | Wang 2026 (0,92 et 0,90) |
+
+### 6. Modèles de fondation et segmentation interactive
+
+| Métrique | Définition | Plage / unité | Utilisée par |
+| --- | --- | --- | --- |
+| Dice ou IoU selon le type de prompt | Performance avec boîte, points, ou boîte + point central | 0 à 1 | Mazurowski 2023, Magg 2026 |
+| Courbe performance / nombre de clics | Dice ou IoU après 1, 2, … N interactions | 0 à 1 | Mazurowski 2023, nnInteractive 2025 |
+| Performance zero-shot contre fine-tuné | Écart entre modèle sans entraînement spécifique et modèle adapté | points de Dice | Medical SAM3 2026 |
+| Performance entre centres | Dice avant et après adaptation à un nouvel hôpital | 0 à 1 | ReGA 2026, Bonnet (test sans réglage sur CTPelvic1K) |
+
+### 7. Évaluation clinique et statistique (toutes approches)
+
+| Métrique | Définition | Utilisée par |
 | --- | --- | --- |
-| Dice (DSC) | Recouvrement volumique, 0 à 1 | Presque tous les articles de segmentation |
-| IoU (Jaccard) | Recouvrement, plus sévère que le Dice | PENGWIN (IoU-F fragments, IoU-A anatomie) |
-| HD95 | 95e percentile de la distance de Hausdorff, en mm (CT) ou pixels (radio) | PENGWIN, Liu et al. 2025, CTPelvic1K |
-| ASSD / ASD | Distance moyenne symétrique entre surfaces | PENGWIN, Liu et al. 2025 |
-| Local Dice (LDSC) | Dice dans un rayon de 10 mm autour de la surface de fracture | Liu et al. 2023 et 2025 |
-| AUC / AUROC, AUPRC | Discrimination fracture / pas de fracture | Détection sur radiographie et CT |
-| Sensibilité, spécificité, exactitude, F1 | Performance au seuil choisi | Détection et classification AO/OTA, Tile |
-| MCC | Corrélation de Matthews, robuste au déséquilibre | Dreizin et al. 2021 |
-| Temps d'inférence | Utilisabilité clinique | PENGWIN (départage), Bonnet |
+| Comparaison avec des lecteurs humains | Même jeu de test lu par l'IA et par des radiologues ou chirurgiens | Yılmaz 2025 (35 cliniciens), Ye 2023 (10), Dreizin 2021, PelviXNet |
+| Gain avec assistance IA | Sensibilité et temps de lecture des médecins avec et sans IA | Inoue 2022 |
+| Temps de segmentation | Durée manuelle contre assistée | Zhang 2023 (94 min → 18 min) |
+| Intervalles de confiance à 95 % | Incertitude sur chaque métrique | PelviXNet, Bhuiyan 2026, Wang 2026 |
+| Tests statistiques | t-test, test exact de Fisher, p < 0,05 | Liu 2025, Dreizin 2021, Yılmaz 2025 |
+| Validation croisée 5 plis, validation externe | Robustesse des résultats | Liu 2025, Nesheli 2025, Lee 2024, Ye 2023 (externe) |
+| Méta-analyse | Estimations poolées (effets aléatoires) et hétérogénéité I² | Wang 2026 (I² > 90 %) |
 
-Deux bonnes pratiques ressortent : comparer à la variabilité inter-observateurs (IoU 0,985 sur PENGWIN) et comparer l'IA à des cliniciens sur le même jeu de test.
+**À retenir pour ton projet** : en segmentation de fragments, rapporte au minimum Dice, IoU, HD95 et ASSD (globaux et par fragment), plus le Local Dice autour de la fracture, et compare-les à l'accord inter-annotateurs. En détection, rapporte AUC, sensibilité, spécificité et F1 avec leurs intervalles de confiance.
 
 ## Tableau comparatif des méthodes
 
