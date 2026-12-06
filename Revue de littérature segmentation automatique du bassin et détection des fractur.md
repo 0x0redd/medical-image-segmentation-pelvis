@@ -53,7 +53,8 @@ Les CNN de type U-Net, en particulier nnU-Net en cascade, dominent la segmentati
 
 - **TotalSegmentator** ([Wasserthal et al., 2023, Radiology: AI](https://pmc.ncbi.nlm.nih.gov/articles/PMC10546353/)) : nnU-Net entraîné sur 1 204 CT, 104 structures dont 59 os, Dice global 0,943. Il sert souvent d'extracteur prêt à l'emploi, par exemple pour la sous-segmentation du bassin en 81 régions de [Rashed et al. (2026)](https://consensus.app/papers/details/w:e2124e92-b7f8-41fc-b80c-2946f7839e71/?utm_source=claude_desktop).
 - **SAM et dérivés** : en zero-shot, SAM marche mieux avec une boîte qu'avec des points ([Mazurowski et al., 2023](https://consensus.app/papers/details/w:a2713c74-90ad-4962-a22b-ff7309f359b8/?utm_source=claude_desktop)). Pour l'os en CT, SAM et SAM2 donnent leurs meilleurs résultats avec une boîte plus le point central de chaque composante ([Magg et al., MIDL 2026](https://consensus.app/papers/details/w:8bbe4fbd-5511-406e-9da4-d11befcd1495/?utm_source=claude_desktop)). [Medical SAM3](https://consensus.app/papers/details/w:285bbb57-d83c-4c34-9372-0a9d0e054860/?utm_source=claude_desktop) (Jiang et al., 2026) montre qu'il faut un fine-tuning complet sur données médicales.
-- **nnInteractive** ([Isensee et al., 2025](https://consensus.app/papers/details/w:213afe4b-78a5-479f-8763-1ed4da37487a/?utm_source=claude_desktop)) : segmentation 3D par clics, boîtes, gribouillis ou lasso, intégrée à Napari et MITK. C'est la direction que recommande PENGWIN pour les fractures incomplètes, et PENGWIN 2026 ajoute une tâche interactive.
+- **nnInteractive** ([Isensee et al., 2025](https://arxiv.org/abs/2503.08373), [poids](https://huggingface.co/MIC-DKFZ/nnInteractive), [code](https://github.com/MIC-DKFZ/nnInteractive)) : segmentation 3D par clics, boîtes, gribouillis ou lasso, sur la même base que TotalSegmentator / nnU-Net, intégrée à Napari et MITK. Meilleur candidat pour montrer ce que l'interaction apporte sur les fragments que FracSegNet rate (ex. cas 002 : un clic par fragment). Direction recommandée par PENGWIN ; PENGWIN 2026 ajoute une tâche interactive.
+- **VISTA3D** ([He et al., CVPR 2025](https://openaccess.thecvf.com/content/CVPR2025/html/He_VISTA3D_A_Unified_Segmentation_Foundation_Model_For_3D_Medical_Imaging_CVPR_2025_paper.html), [code](https://github.com/Project-MONAI/VISTA)) : modèle de fondation 3D MONAI / NVIDIA (mode automatique ~127 classes + mode par clics 3D). Couvre le choix « MONAI, modèles de fondation » du brief. Entraîné en partie sur les classes TotalSegmentator ; la liste MONAI inclut *left hip* (95), *right hip* (96) et *sacrum* (97).
 - **Adaptation de domaine** : [ReGA](https://consensus.app/papers/details/w:48557e78-1860-4b60-bcf7-fafdc9b67381/?utm_source=claude_desktop) (Ren et al., 2026) adapte au moment du test un modèle de segmentation du bassin à un nouvel hôpital, sans les données source.
 
 ## Détection et identification des fractures pelviennes
@@ -268,7 +269,7 @@ Le principal manque est la validation externe : presque tous les modèles sont t
 **Pistes pour ton projet**
 
 1. Partir de FracSegNet ou d'un nnU-Net sur PENGWIN et le comparer à TotalSegmentator pour l'étape anatomique.
-2. Tester un fine-tuning de SAM2 ou nnInteractive sur les fragments mineurs, là où les méthodes automatiques échouent.
+2. Tester **nnInteractive** (un clic par fragment manqué, ex. cas 002) et/ou **VISTA3D** (MONAI, mode auto + clics 3D ; classes hanche/sacrum présentes) là où les méthodes automatiques échouent ; SAM2 en alternative 2D.
 3. Rapporter Dice, HD95, ASSD et Local Dice, et faire une validation externe (par exemple PENGWIN 2026 ou CTPelvic1K fracturé).
 
 ## Sources

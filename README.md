@@ -2,13 +2,29 @@
 
 Automatic segmentation of the pelvis (sacrum and hip bones, including fracture fragments) from CT scans, using the public PENGWIN Task 1 dataset.
 
-**Status:** exploration, inference and evaluation are done in [`Notebook.ipynb`](Notebook.ipynb) for three published models (**TotalSegmentator**, **FracSegNet**, **MedSAM**), inference only (no retraining). Metrics follow Liu et al., *Front. Med.* 2025 (DSC, ASSD, HD95, LDSC).
+**Status:** exploration, inference and evaluation are done in [`Notebook.ipynb`](Notebook.ipynb) for three published models (**TotalSegmentator**, **FracSegNet**, **MedSAM**), inference only (no retraining). Metrics follow Liu et al., *Front. Med.* 2025 (DSC, ASSD, HD95, LDSC), plus PENGWIN-style IoU / HD95 / ASSD per fragment.
+
+## Hardware
+
+All runs below were done on this laptop:
+
+| | |
+|---|---|
+| Machine | Dell Precision 5570 |
+| OS | Windows 11 Pro for Workstations (64-bit) |
+| CPU | Intel Core i9-12900H (14 cores / 20 threads) |
+| RAM | 64 GB |
+| GPU | NVIDIA RTX A2000 8 GB (Laptop) |
+| iGPU | Intel Iris Xe |
+| CUDA / PyTorch | CUDA 12.4, PyTorch 2.6.0 (`cu124`), driver 610.60 |
+
+Inference uses the RTX A2000 only (no TTA for FracSegNet). TotalSegmentator and MedSAM run in a conda `dl` env; FracSegNet uses an isolated nnU-Net v1.7 venv.
 
 ## Dataset
 
 Uses **PENGWIN Task 1: Pelvic Fracture Segmentation on CT** (DOI [10.5281/zenodo.10927452](https://doi.org/10.5281/zenodo.10927452)). Full description: [`Dataset/README.md`](Dataset/README.md). Images/labels (~7.6 GB) stay local and are gitignored.
 
-Cases **001–005**:
+Cases **001–005** belong to the **public PENGWIN training set** (100 CT). Any model trained on PENGWIN (including FracSegNet) has almost certainly seen them — scores on these five cases are optimistic. A fair anatomy comparison is only possible between **TotalSegmentator** and **MedSAM**.
 
 | Label | Structure |
 |---|---|
@@ -27,7 +43,7 @@ Cases **001–005**:
 
 ## Exploration
 
-Volumes are loaded with SimpleITK, checked for geometry match, and reoriented to LPS. The notebook shows orthogonal slices, axial montages, coronal projections and interactive Plotly 3D surfaces.
+Volumes are loaded with SimpleITK, checked for geometry match, and reoriented to LPS. The notebook shows orthogonal slices, axial montages, coronal projections, interactive Plotly HTML, and **static VTK PNG** renders (readable without a live kernel).
 
 **Orthogonal slices + ground truth (case 001).** Top: CT. Bottom: GT overlay (red sacrum, blue left hip, green right hip; shades = fragments).
 
@@ -41,7 +57,29 @@ Volumes are loaded with SimpleITK, checked for geometry match, and reoriented to
 
 ![GIF case 003](docs/images/fragments_3d_case_003.gif)
 
-Interactive HTML: [`001`](output/3d/cas_001.html) · [`002`](output/3d/cas_002.html) · [`003`](output/3d/cas_003.html) · [`004`](output/3d/cas_004.html) · [`005`](output/3d/cas_005.html).
+**3D vérité terrain — PNG fixe (VTK, trois vues).** Plotly HTML needs an active kernel; these PNGs do not.
+
+Case 001:
+
+![GT 3D case 001](docs/images/gt_3d_case_001.png)
+
+Case 002:
+
+![GT 3D case 002](docs/images/gt_3d_case_002.png)
+
+Case 003:
+
+![GT 3D case 003](docs/images/gt_3d_case_003.png)
+
+Case 004:
+
+![GT 3D case 004](docs/images/gt_3d_case_004.png)
+
+Case 005:
+
+![GT 3D case 005](docs/images/gt_3d_case_005.png)
+
+Interactive HTML (local, needs a kernel): [`001`](output/3d/cas_001.html) · [`002`](output/3d/cas_002.html) · [`003`](output/3d/cas_003.html) · [`004`](output/3d/cas_004.html) · [`005`](output/3d/cas_005.html).
 
 ## Inference (no retraining)
 
@@ -50,8 +88,10 @@ Interactive HTML: [`001`](output/3d/cas_001.html) · [`002`](output/3d/cas_002.h
 | **TotalSegmentator** `total` | Anatomical baseline (117 classes) | Sacrum / S1 / hips; no fragments |
 | **FracSegNet** | Anatomical cascade + fracture net | Main / minor fragments per bone; isolated nnU-Net v1.7 env |
 | **MedSAM** `medsam_vit_b` | Foundation model | 2D, box prompts from TotalSegmentator pelvis masks |
+| **nnInteractive** | Interactive 3D (clicks) | One positive click per GT fragment centroid |
+| **VISTA3D** (MONAI / NVIDIA) | 3D foundation, automatic | Classes 95/96/97 → sacrum / hips; bundle in `bundles/vista3d` |
 
-Scripts: [`scripts/run_fracsegnet.py`](scripts/run_fracsegnet.py), [`scripts/run_medsam.py`](scripts/run_medsam.py). Predictions under `Dataset/predictions/` (gitignored).
+Scripts: [`scripts/run_fracsegnet.py`](scripts/run_fracsegnet.py), [`scripts/run_medsam.py`](scripts/run_medsam.py), [`scripts/run_nninteractive.py`](scripts/run_nninteractive.py), [`scripts/run_vista3d.py`](scripts/run_vista3d.py). Predictions under `Dataset/predictions/` (gitignored).
 
 ### TotalSegmentator
 
@@ -84,15 +124,19 @@ Multi-view 3D (anterior, posterior, oblique) — case 001:
 
 ![FracSegNet 3D case 001](docs/images/fsn_multiview_case_001.png)
 
+![FracSegNet 3D alt case 001](docs/images/fsn_3d_case_001.png)
+
 Case 003:
 
 ![FracSegNet 3D case 003](docs/images/fsn_multiview_case_003.png)
+
+![FracSegNet 3D alt case 003](docs/images/fsn_3d_case_003.png)
 
 Error maps (same colour code as above):
 
 ![FracSegNet error maps](docs/images/fsn_error_maps.png)
 
-**Anatomical network** vs TotalSegmentator (protocol: DSC, HD95 mean ± std, HD95 median, ASSD; n = 5):
+**Anatomical network** vs TotalSegmentator (protocol: DSC, HD95 mean ± std, HD95 median, ASSD; n = 5; descriptive only):
 
 | Model | Structure | DSC | HD95 mean (mm) | HD95 median (mm) | ASSD (mm) |
 |---|---|---:|---:|---:|---:|
@@ -115,7 +159,39 @@ Error maps (same colour code as above):
 | Sacrum — secondary | 2 | 0.781 ± 0.259 | 0.782 ± 0.214 | 63.11 ± 87.40 | 63.11 | 6.60 ± 8.89 |
 | All | 24 | 0.959 ± 0.081 | 0.904 ± 0.086 | 16.82 ± 55.90 | **0.87** | 1.46 ± 3.74 |
 
-HD95 mean is pulled up by a few hard secondary-fragment cases; the **median** (~0.9 mm) is the more robust summary, as in the paper. Scores on 001–005 may be optimistic if these cases overlapped FracSegNet training.
+HD95 mean is pulled up by a few hard secondary-fragment cases; the **median** (~0.9 mm) is the more robust summary. Scores on 001–005 are **not** a hold-out evaluation (train-set leakage).
+
+#### Anatomical clamp at merge (method change)
+
+When merging the three bones, fracture voxels **outside** that bone’s anatomical mask are zeroed. This is a local post-process, absent from the upstream FracSegNet repo. Outside-mask volume removed:
+
+| Case | Voxels removed | Volume (mL) |
+|---|---:|---:|
+| 001 | 895 906 | 437.5 |
+| 002 | 470 262 | 255.6 |
+| 003 | 1 007 | 0.6 |
+| 004 | 964 | 0.7 |
+| 005 | 572 | 0.5 |
+
+Whole-bone metrics **with vs without** the clamp (mean over 5 cases × 3 bones):
+
+| | DSC | HD95 mean (mm) |
+|---|---:|---:|
+| **With** anatomical clamp | **0.988** | **0.82** |
+| Without clamp | 0.936 | 46.49 |
+
+Secondary-fragment HD95 mean: **43.1 mm** (with) vs **71.2 mm** (without). The filter mainly removes catastrophic distant false positives; all other FracSegNet tables use the clamped output.
+
+#### PENGWIN-style fragment metrics
+
+Greedy IoU matching of predicted instances (main label + connected components of secondary, ≥ 1 cm³) to GT fragments. Reference: PENGWIN CT 2024 winner fragment IoU ≈ 0.93 (full test set — order of magnitude only).
+
+| Structure | n GT fragments | IoU | HD95 mean (mm) | HD95 median (mm) | ASSD (mm) | Recall (IoU > 0.5) |
+|---|---:|---:|---:|---:|---:|---:|
+| hip_left | 11 | 0.854 | 9.09 | 0.90 | 3.15 | 90.9 % |
+| hip_right | 10 | 0.800 | 7.53 | 0.90 | 2.89 | 90.0 % |
+| sacrum | 7 | 0.880 | 2.58 | 0.90 | 0.78 | 85.7 % |
+| **All** | **28** | **0.841** | — | — | — | **89.3 %** |
 
 ### MedSAM
 
@@ -125,7 +201,7 @@ Case 001 — GT vs MedSAM (boxes from TotalSegmentator):
 
 ## Cross-model anatomical comparison
 
-Same protocol for all three models (n = 5):
+Same protocol for all three models (n = 5). No significance tests are interpreted (with n = 5 a paired t-test can show p ≈ 0 misleadingly; Wilcoxon cannot even reach p < 0.05). Prefer per-case tables in the notebook. Fair anatomy comparison: **TotalSegmentator vs MedSAM** only.
 
 | Model | Structure | DSC | HD95 mean (mm) | HD95 median (mm) | ASSD (mm) |
 |---|---|---:|---:|---:|---:|
@@ -142,13 +218,25 @@ Same protocol for all three models (n = 5):
 | MedSAM | total | 0.548 ± 0.070 | 21.03 ± 3.98 | 21.02 | 4.80 ± 0.78 |
 | FracSegNet (anat.) | total | **0.988 ± 0.003** | **0.82 ± 0.05** | **0.81** | 0.48 ± 0.77 |
 
-Paired two-tailed t-tests (FracSegNet anatomical vs each other model, n = 5): DSC differences vs TotalSegmentator and vs MedSAM are significant (p &lt; 0.01 on all structures). With only five cases these p-values are indicative.
-
 Only **FracSegNet** outputs fracture fragments; TotalSegmentator and MedSAM remain whole-bone anatomical segmentations.
+
+## Runtime
+
+Measured on the Dell Precision 5570 / RTX A2000 8 GB above. PENGWIN also uses runtime as a tie-breaker. Inference only (FracSegNet without TTA):
+
+| Model | Time / case | Total (5 cases) | Notes |
+|---|---|---|---|
+| TotalSegmentator `total` | 1.5–3.5 min | ~10–15 min | 5 nnU-Net sub-models; first run + ~1.2 GB weights |
+| FracSegNet (cascade + fracture) | ~5–8 min | ~30–40 min | Isolated env; no TTA |
+| MedSAM (ViT-B, slice-wise) | ~5–10 min | ~30–40 min | One ViT encode per non-empty axial slice |
 
 ## Qualitative analysis: success and failure
 
-Cases ranked by FracSegNet fragment score (DSC + LDSC − 0.01·HD95):
+Cases ranked by an **ad hoc** FracSegNet fragment score:
+
+`score = DSC + LDSC − 0.01 × HD95`
+
+(NaN LDSC → 0; missing HD95 → 50 mm; then average per case). Justification: combine overlap (DSC), fracture-surface quality (LDSC) and a mild penalty for contour outliers, without letting a single HD95 of ~250 mm dominate the ranking. **Not** an official PENGWIN metric — only a selection criterion for the visuals.
 
 - **Success — case 004** (score 1.854)
 - **Failure — case 002** (score 0.805)
@@ -157,7 +245,7 @@ Cases ranked by FracSegNet fragment score (DSC + LDSC − 0.01·HD95):
 
 ![Success 3D case 004](docs/images/qual_3d_success.png)
 
-**Case 002 (failure)** — multi-view 3D (stray blobs / harder secondary fragments):
+**Case 002 (failure)** — multi-view 3D:
 
 ![Failure 3D case 002](docs/images/qual_3d_failure.png)
 
@@ -171,22 +259,77 @@ Failure (002):
 
 ![Failure 2D](docs/images/qual_2d_failure.png)
 
-**Reading.** TotalSegmentator localizes bones well but never splits fragments. MedSAM, prompted by those boxes in 2D, over-segments and lacks 3D consistency (total DSC ~0.55). FracSegNet’s anatomical cascade is closest to PENGWIN contours; the fracture head separates main vs secondary fragments, with LDSC highlighting the contact surface. Failures concentrate on small / compressed secondary fragments (high HD95 outliers) and occasional anatomical leak blobs (e.g. case 002).
+### Case 002 — failure, point by point
+
+1. **Sacrum fragment 2 (~21 mL)** is ~53 % labelled as main fragment: not separated from the principal piece (little or no displacement / compressed against it).
+
+![Point 1 2D](docs/images/point1_sacrum_frag2.png)
+
+![Point 1 3D](docs/images/point1_sacrum_frag2_3d.png)
+
+2. **Right iliac bone:** GT has 2 secondary fragments, prediction keeps 1 useful component. Volume is close (~19.8 vs 18.7 mL) but **HD95 ≈ 251 mm** — a small distant false-positive island.
+
+![Point 2 2D](docs/images/point2_hip_right_islet.png)
+
+![Point 2 3D](docs/images/point2_hip_right_islet_3d.png)
+
+3. **Left iliac bone:** GT is unfractured, yet a **false secondary fragment (~2.6 mL)** appears.
+
+![Point 3 2D](docs/images/point3_hip_left_fp.png)
+
+![Point 3 3D](docs/images/point3_hip_left_fp_3d.png)
 
 ## Evaluation protocol (justification)
 
-From Liu et al., *Front. Med.* 2025, §4.2, aligned with the project literature review:
+From Liu et al., *Front. Med.* 2025, §4.2, plus PENGWIN challenge metrics:
 
 - **DSC**, **ASSD**, **HD95** (mean and median)
 - Missing label → HD95 = circumscribed-sphere diameter, ASSD = radius, DSC = 0
 - **LDSC** in a 10 mm neighbourhood of the contact fracture surface (fracture task only)
-- Paired two-tailed t-tests between models
+- **PENGWIN:** IoU, HD95, ASSD per fragment after greedy matching; fragment recall at IoU > 0.5
+- No inferential tests on n = 5 (detail by case instead)
+- Data leakage quantified: 001–005 ∈ PENGWIN public train → fair anatomy compare = TotalSegmentator vs MedSAM only
+
+## Conclusion — which model for what
+
+| Goal | Model | Why |
+|---|---|---|
+| Extract sacrum / iliac bones quickly | **TotalSegmentator** | Dice ~0.93–0.94 with S1 fused; no fragments; fastest here |
+| Split main vs secondary fragments | **FracSegNet** | Only model that does it; strong on these 5 cases but **train-set leakage** — re-evaluate on PENGWIN hold-out / 2026 test |
+| Zero-shot / promptable baseline | **MedSAM** | Illustrates limits of 2D SAM without 3D pelvis fine-tuning (total DSC ~0.55) |
+
+Fair anatomy ranking on this subset: TotalSegmentator ≫ MedSAM. FracSegNet anatomy/fragments are reported for completeness and must be read with the leakage caveat and the declared anatomical clamp.
+
+## Interactive / foundation models (in notebook)
+
+### nnInteractive
+
+3D click-based segmentation on the same stack as TotalSegmentator / nnU-Net ([Isensee et al., 2025](https://arxiv.org/abs/2503.08373)). Section **nnInteractive** in [`Notebook.ipynb`](Notebook.ipynb): **one positive click per GT fragment** (centroid), case **002** first. Isolated conda env `nnInteractive` (Python 3.12 + CUDA). Script: [`scripts/run_nninteractive.py`](scripts/run_nninteractive.py).
+
+```text
+C:\Users\FERRA\.conda\envs\nnInteractive\python.exe scripts\run_nninteractive.py --cases 002
+```
+
+- Article: [arXiv:2503.08373](https://arxiv.org/abs/2503.08373)
+- Weights: [Hugging Face](https://huggingface.co/MIC-DKFZ/nnInteractive) `MIC-DKFZ/nnInteractive` (CC BY-NC-SA 4.0)
+- Code: [github.com/MIC-DKFZ/nnInteractive](https://github.com/MIC-DKFZ/nnInteractive)
+
+### VISTA3D (in notebook)
+
+3D foundation model (MONAI / NVIDIA) matching the brief’s « MONAI / foundation models » option ([He et al., CVPR 2025](https://openaccess.thecvf.com/content/CVPR2025/html/He_VISTA3D_A_Unified_Segmentation_Foundation_Model_For_3D_Medical_Imaging_CVPR_2025_paper.html)). Section **VISTA3D** in [`Notebook.ipynb`](Notebook.ipynb): automatic `label_prompt` **[95, 96, 97]** (left hip / right hip / sacrum), remapped to local labels 1/2/3. Bundle under `bundles/vista3d` (first run downloads weights). Conda env `dl` + MONAI. Script: [`scripts/run_vista3d.py`](scripts/run_vista3d.py).
+
+```text
+C:\Users\FERRA\.conda\envs\dl\python.exe scripts\run_vista3d.py --cases 002
+```
+
+- Article: [CVPR 2025](https://openaccess.thecvf.com/content/CVPR2025/html/He_VISTA3D_A_Unified_Segmentation_Foundation_Model_For_3D_Medical_Imaging_CVPR_2025_paper.html)
+- Code / weights: [github.com/Project-MONAI/VISTA](https://github.com/Project-MONAI/VISTA) · [Hugging Face](https://huggingface.co/MONAI/vista3d) `MONAI/vista3d`
 
 ## Getting started
 
 1. Download PENGWIN from [Zenodo](https://zenodo.org/records/10927452) into `Dataset/images/` and `Dataset/labels/`.
-2. CUDA Python env with SimpleITK, pandas, scikit-image, matplotlib, plotly, TotalSegmentator, VTK. Separate FracSegNet venv (nnU-Net 1.7 + overlay + Drive weights). MedSAM checkpoint: [Zenodo `medsam_vit_b.pth`](https://zenodo.org/records/10689643).
-3. Run `Notebook.ipynb` from the repo root.
+2. CUDA GPU recommended (≥ 8 GB VRAM; see [Hardware](#hardware)). Conda env `dl` with SimpleITK, pandas, scikit-image, matplotlib, plotly, TotalSegmentator, VTK, PyTorch CUDA, MONAI (VISTA3D). Separate FracSegNet venv (nnU-Net 1.7). MedSAM checkpoint: [Zenodo](https://zenodo.org/records/10689643) `medsam_vit_b.pth`. nnInteractive: conda env `nnInteractive` (Python 3.12 + CUDA).
+3. Run `Notebook.ipynb` from the repo root. For nnInteractive, run the dedicated cells (subprocess uses the `nnInteractive` env, not the notebook kernel). VISTA3D runs in `dl` via `scripts/run_vista3d.py`.
 
 ## Repository structure
 
@@ -194,12 +337,15 @@ From Liu et al., *Front. Med.* 2025, §4.2, aligned with the project literature 
 .
 ├── Notebook.ipynb
 ├── Dataset/                 docs in git; images/labels/predictions local
-├── output/3d/               interactive Plotly HTML
-├── output/fracsegnet/       multi-view 3D PNG
-├── docs/images/             README figures (exploration + models)
+├── bundles/vista3d/         MONAI VISTA3D bundle (local weights)
+├── output/3d/               Plotly HTML + static GT PNG
+├── output/fracsegnet/       multi-view 3D PNG + qual_case002 zooms
+├── docs/images/             README figures (exploration + models + zooms)
 ├── scripts/
 │   ├── run_fracsegnet.py
 │   ├── run_medsam.py
+│   ├── run_nninteractive.py
+│   ├── run_vista3d.py
 │   └── _nnunet_predict_launcher.py
 ├── Revue de littérature … .md
 └── README.md
@@ -211,3 +357,5 @@ From Liu et al., *Front. Med.* 2025, §4.2, aligned with the project literature 
 - Liu et al., Front. Med. 2025 — FracSegNet and metrics
 - Wasserthal et al., Radiology: AI 2023 — TotalSegmentator
 - Ma et al., Nat. Commun. 2024 — MedSAM
+- Isensee et al., 2025 — [nnInteractive](https://arxiv.org/abs/2503.08373)
+- He et al., CVPR 2025 — [VISTA3D](https://openaccess.thecvf.com/content/CVPR2025/html/He_VISTA3D_A_Unified_Segmentation_Foundation_Model_For_3D_Medical_Imaging_CVPR_2025_paper.html)
