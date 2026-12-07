@@ -1,0 +1,243 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=1.4cm,top=1.0cm,bottom=1.0cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\newcommand{\kw}[1]{{\setlength{\fboxsep}{0.9pt}\colorbox{yellow!50}{\vphantom{Ág}\textbf{#1}}}}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figs/}}
+\captionsetup{font=footnotesize,labelfont=bf,skip=2pt}
+\setlist[itemize]{leftmargin=1.1em,itemsep=0pt,topsep=1pt,parsep=0pt}
+\titleformat{\section}{\normalsize\bfseries\color{black!80!blue}}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\small\bfseries}{}{0em}{}
+\titlespacing*{\section}{0pt}{0.5em}{0.2em}
+\titlespacing*{\subsection}{0pt}{0.35em}{0.1em}
+\setlength{\parskip}{0.2em}
+\setlength{\parindent}{0pt}
+\setlength{\textfloatsep}{6pt plus 2pt}
+\setlength{\intextsep}{4pt plus 2pt}
+\pagestyle{empty}
+
+\begin{document}
+\small
+
+\begin{center}
+{\large\bfseries Analyse du bassin~: contexte clinique et segmentation automatique de bassins fracturés}\\[0.2em]
+{\footnotesize Othmane \textsc{Ferrah} --- Test technique, stage de recherche en imagerie médicale, Laboratoire ICARE (INSERM U1091)}
+\end{center}
+
+\section{Contexte clinique du bassin}
+
+\subsection{Anatomie}
+Le bassin est un anneau osseux fermé formé de quatre os~: les deux \kw{os coxaux} (en avant et sur les côtés), le \kw{sacrum} et le \kw{coccyx} (en arrière).
+Chaque os coxal naît de la fusion de trois segments, \kw{ilium}, \kw{ischium} et \kw{pubis}, réunis au fond de l'\kw{acétabulum} (cartilage en Y, soudé à l'adolescence).
+L'anneau est fermé par trois articulations peu mobiles~: les deux \kw{sacro-iliaques} en arrière et la \kw{symphyse pubienne} en avant.
+Il s'articule en haut avec le rachis lombaire (charnière L5--S1) et latéralement avec les deux fémurs (articulations \kw{coxo-fémorales}).
+\textbf{Sur les scanners} (Fig.~\ref{fig:anat})~: ailes et crêtes iliaques, sacrum (promontoire, foramens), interlignes sacro-iliaques, acétabulums et têtes fémorales, branches pubiennes et trous obturés, tubérosités ischiatiques, symphyse~; selon le champ, L5 et fémur proximal.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.56\linewidth]{anatomie_annotee.png}
+\caption{Repères osseux sur nos données (cas 001, VT PENGWIN, vue antérieure~; D = droite du patient). Gris/rose~: os coxaux droit/gauche~; bleu~: sacrum~; violet~: fragment de fracture.}
+\label{fig:anat}
+\end{figure}
+
+\subsection{Fonctions}
+\textbf{Mécanique}~: transmission du poids du tronc vers les membres inférieurs (têtes fémorales debout, tubérosités ischiatiques assis) et absorption des contraintes de la marche~; la stabilité repose surtout sur le \kw{complexe ligamentaire sacro-iliaque postérieur}.
+\textbf{Insertions musculaires}~: fessiers, abdominaux, adducteurs, ischio-jambiers, plancher pelvien (posture, locomotion).
+\textbf{Protection}~: vessie, rectum, organes génitaux internes, vaisseaux iliaques et plexus sacré, d'où la gravité hémorragique et neurologique de certaines fractures.
+\textbf{Autres}~: filière obstétricale~; réservoir de moelle hématopoïétique (biopsies, prélèvement de greffon à la crête iliaque).
+
+\subsection{Repères anatomiques de l'anneau pelvien}
+\begin{itemize}
+\item \kw{Épines iliaques antéro-supérieures (EIAS)}~: avec la symphyse, elles définissent le \kw{plan pelvien antérieur} (orientation de la cupule en prothèse de hanche, chirurgie naviguée)~; points d'entrée des fixateurs externes.
+\item \kw{Symphyse pubienne}~: un \kw{diastasis} (classiquement $>2{,}5$~cm) signe une lésion en \kw{«~livre ouvert~»}.
+\item \kw{Promontoire et foramens sacrés (S1)}~: repères de la charnière lombo-sacrée et de l'axe des vis ilio-sacrées percutanées.
+\item \kw{Lignes ilio-pectinée et ilio-ischiatique}~: matérialisent les \kw{colonnes antérieure et postérieure} de l'acétabulum (incidences de Judet) et servent à classer les fractures du cotyle.
+\item \kw{Épines et tubérosités ischiatiques}~: attaches des ligaments sacro-épineux et sacro-tubéral (stabilité postérieure), repères des voies d'abord postérieures.
+\end{itemize}
+
+\subsection{Fractures et classifications}
+\kw{Fractures de l'anneau pelvien (extra-articulaires)}~: fractures isolées sans rupture de l'anneau (aile iliaque, arrachement apophysaire, branche pubienne isolée) ou ruptures associant une lésion antérieure (branches, symphyse) et postérieure (sacrum, sacro-iliaque, ilium).
+Elles sont classées selon la stabilité par \kw{Tile}~[1], repris par l'\kw{AO/OTA~61}~[3]~: \kw{type~A} stable, \kw{B} instable en rotation mais stable verticalement (livre ouvert, compression latérale), \kw{C} instable en rotation et verticalement.
+\kw{Young--Burgess}, fondée sur le mécanisme (compression latérale \kw{LC}~I--III, antéro-postérieure \kw{APC}~I--III, cisaillement vertical \kw{VS}, combiné), aide à anticiper le risque hémorragique en urgence.
+\kw{Fractures de l'acétabulum (articulaires)}~: elles touchent la surface portante de la hanche et sont décrites par \kw{Judet--Letournel}~[2] (AO/OTA~62~[3])~: cinq fractures élémentaires (parois et colonnes antérieure/postérieure, transversale) et cinq associées (en~T, deux colonnes, etc.).
+Le scanner avec reconstructions 3D est l'examen de référence pour classer ces lésions et planifier la chirurgie.
+
+\subsection{Bonus~: classification automatique par IA}
+Deux familles d'approches. (i)~\kw{Classification directe}~: un CNN 2D/3D (ou un transformer) prend la radiographie ou le scanner et prédit présence, localisation puis type de fracture (Tile, Young--Burgess, Judet--Letournel), par apprentissage supervisé sur des examens annotés par des experts.
+(ii)~\kw{Approche en deux temps}~: segmenter d'abord os et fragments (FracSegNet, PENGWIN, cf.~§2), puis dériver des descripteurs géométriques (atteinte antérieure/postérieure, déplacement, diastasis, atteinte des colonnes) qui alimentent des règles ou un classifieur, ce qui rend la décision plus explicable.
+\textit{Applications}~: triage aux urgences, priorisation de la lecture, aide à la planification et suivi standardisé.
+\textit{Limites}~: jeux de données petits et déséquilibrés (sous-types rares), reproductibilité inter-observateurs modérée des classifications elles-mêmes (donc vérité terrain bruitée), généralisation entre centres et scanners, et l'instabilité est en partie dynamique et clinique, donc invisible sur un scanner statique~; une validation prospective reste nécessaire.
+
+{\footnotesize\textbf{Sources.}
+[1]~Tile~M. Pelvic ring fractures: should they be fixed? \textit{J Bone Joint Surg Br}, 1988;70(1):1--12.
+[2]~Judet~R, Judet~J, Letournel~E. Fractures of the acetabulum: classification and surgical approaches. \textit{J Bone Joint Surg Am}, 1964;46:1615--46.
+[3]~Meinberg~EG \textit{et~al.} Fracture and Dislocation Classification Compendium--2018. \textit{J Orthop Trauma}, 2018;32(Suppl~1):S1--S170.\par}
+
+\newpage
+\section{Segmentation automatique du bassin fracturé}
+
+\textbf{Objectif.} Appliquer plusieurs modèles publiés à 5 scanners de bassins fracturés (PENGWIN Task~1, cas 001--005), \textbf{sans réentraînement}, puis évaluer anatomie et fragments, et expliquer réussites et échecs. Code~: \texttt{Notebook.ipynb} (RTX~A2000 8~Go, CUDA~12.4).
+
+\subsection{2.1~~Exploration des données}
+Les volumes \texttt{.mha} (PENGWIN, doi:10.5281/zenodo.10927452) et leur vérité terrain (VT) sont lus avec SimpleITK. On vérifie que image et masque ont la même géométrie, puis tout est réorienté en \textbf{LPS}, car les orientations d'origine sont mixtes (LPS/RAS).
+Les labels codent l'os \emph{et} le fragment~: sacrum 1--10, iliaque gauche 11--20, droit 21--30~; un os non fracturé n'a qu'un label.
+Le jeu est hétérogène (multi-centres)~: tailles, résolutions et plages HU varient, et le cas 003 contient du métal (HU max $16\,709$).
+Au total, \textbf{28 fragments}~: 15 principaux et 13 secondaires de $3{,}9$ à $68$~mL.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+Cas & Taille (voxels) & Spacing (mm) & Orient. & HU max & Frag. sacrum / G / D & Secondaires (mL) \\
+\midrule
+001 & $512\times512\times401$ & $0{,}78\times0{,}78\times0{,}80$ & LPS & 2\,775 & 1 / 2 / 1 & 31,2 \\
+002 & $413\times276\times337$ & $0{,}82\times0{,}82\times0{,}80$ & RAS & 4\,711 & 2 / 1 / 3 & 21,2 · 8,3 · 10,4 \\
+003 & $512\times381\times285$ & $0{,}76\times0{,}76\times1{,}00$ & RAS & 16\,709 & 1 / 4 / 1 & 19,3 · 35,9 · 3,9 \\
+004 & $386\times254\times224$ & $0{,}84\times0{,}84\times1{,}00$ & RAS & 4\,961 & 2 / 2 / 2 & 30,0 · 20,5 · 10,1 \\
+005 & $512\times512\times312$ & $0{,}90\times0{,}90\times1{,}00$ & LPS & 4\,695 & 1 / 2 / 3 & 68,3 · 21,4 · 7,1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.86\linewidth]{gt_coronal.png}
+\caption{VT projetée en coronal, cas 001 à 005 (sacrum rouge, iliaque droit vert, gauche bleu~; une nuance par fragment). Le notebook contient aussi coupes orthogonales, histogrammes HU et rendus 3D.}
+\label{fig:gt}
+\end{figure}
+
+\subsection{2.2~~Inférence~: modèles retenus}
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}p{2.3cm}p{5.0cm}p{8.0cm}r@{}}
+\toprule
+Modèle & Type & Pourquoi / protocole & Temps/cas \\
+\midrule
+TotalSegmentator & nnU-Net 3D, 117 classes (Wasserthal 2023) & Imposé~; baseline anatomique, sans fragments. Sacrum = \texttt{sacrum}+\texttt{vertebrae\_S1}. & 2--3 min \\
+FracSegNet & Cascade nnU-Net~: anatomie $\rightarrow$ fragments (Liu 2025) & Imposé~; seul modèle publié qui sépare les fragments. Poids publiés, TTA désactivée. & 5--8 min \\
+VISTA3D & Fondation 3D MONAI/NVIDIA (He, CVPR 2025) & Tester un modèle de fondation 3D en mode automatique (classes 95/96/97 = hanches, sacrum). & $<1$ min \\
+MedSAM & Fondation 2D promptable (Ma 2024) & Tester un SAM médical 2D~: une boîte par coupe axiale, dérivée de TotalSegmentator (pas de la VT). & 5--10 min \\
+nnInteractive & 3D interactif par clics (Isensee 2025) & Mesurer l'apport d'une correction humaine~: 1 clic positif au centroïde de chaque fragment VT (cas 002). & 15--25 s \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{2.3~~Évaluation}
+\textbf{Choix des métriques.} Pour l'anatomie (fragments fusionnés par os), on suit le protocole de Liu \textit{et~al.}~: \textbf{DSC} pour le recouvrement volumique, \textbf{HD95} pour l'écart de contour le plus défavorable sans être dominé par un voxel isolé, et \textbf{ASSD} pour l'écart moyen de surface, en millimètres, donc interprétable par un chirurgien.
+Pour les fragments, le DSC global est trompeur, car un gros fragment principal masque l'erreur à la frontière. On ajoute donc le \textbf{LDSC} (DSC dans 10~mm autour de la surface de contact entre fragments) et les métriques du challenge PENGWIN~: \textbf{IoU par fragment} après appariement glouton et \textbf{rappel} (IoU$>0{,}5$).
+Le HD95 est rapporté en moyenne \emph{et} en médiane, car un îlot faux positif lointain suffit à faire exploser la moyenne. Avec $n=5$, aucun test statistique.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lccc|cccc@{}}
+\toprule
+ & \multicolumn{3}{c|}{DSC par structure} & \multicolumn{4}{c}{Total (moyenne des 3 os, 5 cas)} \\
+Modèle & sacrum & iliaque G & iliaque D & DSC & HD95 moy. (mm) & HD95 méd. & ASSD (mm) \\
+\midrule
+TotalSegmentator & 0,939 & 0,928 & 0,934 & $0{,}934\pm0{,}007$ & $1{,}58\pm0{,}17$ & 1,67 & $0{,}62\pm0{,}06$ \\
+VISTA3D (auto) & 0,943 & 0,952 & 0,954 & $0{,}949\pm0{,}004$ & $1{,}25\pm0{,}28$ & 1,16 & $0{,}51\pm0{,}10$ \\
+MedSAM (boîtes 2D) & 0,692 & 0,456 & 0,496 & $0{,}548\pm0{,}070$ & $21{,}0\pm4{,}0$ & 21,0 & $4{,}80\pm0{,}78$ \\
+FracSegNet (anatomie)\textsuperscript{*} & \textbf{0,984} & \textbf{0,988} & \textbf{0,991} & $\mathbf{0{,}988\pm0{,}003}$ & $\mathbf{0{,}82\pm0{,}05}$ & \textbf{0,81} & $\mathbf{0{,}48\pm0{,}77}$ \\
+\bottomrule
+\end{tabular}\\[1pt]
+{\scriptsize \textsuperscript{*}Avec un filtre anatomique ajouté à la fusion (voxels de fracture hors de l'os annulés)~: sans lui, 437 et 256~mL de fuites sur 001--002 (DSC $0{,}936$, HD95 $46{,}5$~mm).}
+\end{center}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lccccc@{\hspace{1em}}|@{\hspace{1em}}lcccc@{}}
+\toprule
+\multicolumn{6}{c|}{FracSegNet, fragments (protocole Liu \textit{et~al.})} & \multicolumn{5}{c}{FracSegNet, par fragment (PENGWIN)} \\
+Groupe & $n$ & DSC & LDSC & HD95 moy. & HD95 méd. & Os & $n$ & IoU & HD95 méd. & Rappel \\
+\midrule
+Iliaque, principal & 10 & 0,991 & 0,937 & 0,82 & 0,80 & Iliaque G & 11 & 0,854 & 0,90 & 91\,\% \\
+Iliaque, secondaires & 7 & 0,951 & 0,922 & 37,4 & 1,78 & Iliaque D & 10 & 0,800 & 0,90 & 90\,\% \\
+Sacrum, principal & 5 & 0,978 & 0,852 & 1,53 & 0,84 & Sacrum & 7 & 0,880 & 0,90 & 86\,\% \\
+Sacrum, secondaires & 2 & 0,781 & 0,781 & 63,1 & 63,1 & & & & & \\
+\midrule
+Tous & 24 & 0,959 & 0,904 & 16,8 & 0,87 & Tous & 28 & \textbf{0,841} & 0,90 & \textbf{25/28} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Lecture.}
+(1)~\emph{L'anatomie est un problème résolu hors domaine.} VISTA3D (DSC $0{,}949$) dépasse même TotalSegmentator. Les 29 à 57~mL de faux positifs de TotalSegmentator par iliaque sont à $>89\,\%$ à moins de 2~mm de la VT et peu denses (HU moyen 15--150, contre 300--525 pour l'os)~: c'est une \textbf{convention de contour} différente (périoste, cartilage), pas une erreur anatomique (Fig.~\ref{fig:ts}). De même, oublier S1 fait chuter le DSC du sacrum de $0{,}939$ à $0{,}821$.
+(2)~\emph{MedSAM, modèle 2D}, déborde sur les tissus mous (volumes prédits $\times2$) et perd la cohérence 3D, surtout sur les iliaques, dont la section axiale change vite.
+(3)~\emph{FracSegNet} est le seul à séparer les fragments~: les principaux sont excellents, mais les \textbf{secondaires du sacrum} restent le point faible (DSC $0{,}78$). \textbf{Biais important}~: les cas 001--005 font partie du \emph{train} public PENGWIN, sur lequel FracSegNet a pu être entraîné. Ses scores sont donc optimistes~; la référence indépendante du challenge (IoU $\approx0{,}93$) porte sur une autre partition.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\linewidth]{ts_error_coronal.png}
+\caption{Carte d'erreur TotalSegmentator (coronal, cas 001--005)~: accord en vert, faux positifs en rouge, faux négatifs en bleu. Les erreurs forment un liseré fin autour de la corticale.}
+\label{fig:ts}
+\end{figure}
+
+\subsection{2.4~~Analyse qualitative~: réussite et échec}
+Les cas sont choisis par un score ad hoc (DSC$+$LDSC$-0{,}01\,$HD95, moyenné par cas), qui sert à trier les figures et n'est pas une métrique PENGWIN~: 004 $=1{,}85$ (meilleur), 005 $=1{,}74$, 001 $=1{,}44$, 003 $=1{,}41$, 002 $=0{,}80$ (pire).
+
+\begin{figure}[h]
+\centering
+\begin{minipage}[t]{0.495\linewidth}\centering
+\includegraphics[width=\linewidth]{success.png}
+\caption{\textbf{Réussite, cas 004} (vues antérieure, postérieure, oblique~; haut~: VT~; bas~: FracSegNet, secondaires en magenta). Les 3 secondaires sont retrouvés (IoU $0{,}79$--$0{,}96$, HD95 $\le2{,}7$~mm).}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.495\linewidth}\centering
+\includegraphics[width=\linewidth]{failure.png}
+\caption{\textbf{Échec, cas 002} (même disposition). Fragment sacré non séparé, îlots faux positifs à distance, faux fragment sur l'iliaque gauche intact.}
+\end{minipage}
+\end{figure}
+
+\textbf{Pourquoi 004 réussit~:} les fragments sont nettement déplacés et séparés par un trait franc. Le réseau de fracture voit une vraie discontinuité corticale, et chaque secondaire forme une composante connexe nette.
+
+\textbf{Pourquoi 002 échoue}, en trois points~:
+(i)~le \textbf{fragment sacré} de 21~mL est classé à 53\,\% comme principal (Fig.~\ref{fig:zoom}, gauche). Il est peu déplacé, voire impacté, sans interligne visible au scanner~: la frontière annotée relève presque de l'interprétation clinique, et nnInteractive échoue aussi (IoU $0{,}46$).
+(ii)~À droite, le volume secondaire est juste (20 vs 19~mL) mais un \textbf{îlot isolé} loin de l'os (Fig.~\ref{fig:zoom}, droite) porte le HD95 à 251~mm. C'est un artefact de post-traitement, qu'un filtre par plus grande composante connexe supprimerait.
+(iii)~L'iliaque gauche est \textbf{intact} dans la VT, mais FracSegNet y crée un faux secondaire de 2,6~mL~: le modèle a un biais vers «~il y a une fracture~», hérité d'un entraînement sur des bassins tous fracturés.
+Les 3 fragments non retrouvés sur l'ensemble des cas sont ce fragment sacré et deux petits fragments (10,4 et 3,9~mL)~: la taille et le déplacement expliquent l'essentiel des échecs.
+
+\begin{figure}[h]
+\centering
+\begin{minipage}[c]{0.47\linewidth}\centering
+\includegraphics[height=3.0cm]{p1_axial.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\linewidth}\centering
+\includegraphics[height=3.0cm]{p2_islet.png}
+\end{minipage}
+\caption{Cas 002, zooms. \textbf{Gauche}~: coupe axiale. Le fragment sacré secondaire de la VT (bleu clair) est prédit comme principal (rouge) par FracSegNet. \textbf{Droite}~: iliaque droit en 3D. Le secondaire est bien placé (magenta, en bas), mais un îlot isolé (en haut) fait exploser le HD95.}
+\label{fig:zoom}
+\end{figure}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Cas 002, IoU par fragment & Sacrum 1 & Sacrum 2 (21 mL) & Iliaque G & Iliaque D 1 & D 2 (8 mL) & D 3 (10 mL) \\
+\midrule
+FracSegNet (automatique) & 0,902 & 0,440 & 0,984 & 0,982 & 0,538 & 0,000 \\
+nnInteractive (1 clic/fragment) & 0,786 & 0,459 & 0,951 & 0,947 & 0,432 & 0,077 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Un seul clic ne suffit pas à trancher un trait non déplacé (IoU moyen $0{,}61$ vs $0{,}64$)~: nnInteractive doit être utilisé en mode \emph{itératif} (clics négatifs, corrections), c'est-à-dire comme outil d'édition pour le clinicien.
+
+\subsection{2.5~~Bilan et perspectives}
+\begin{itemize}
+\item \textbf{Anatomie}~: un modèle générique suffit (VISTA3D, TotalSegmentator~: DSC $0{,}93$--$0{,}95$, HD95 $\approx1$--$1{,}6$~mm). Les écarts restants tiennent surtout à des conventions d'annotation (S1, liseré cortical).
+\item \textbf{Fragments}~: le verrou est la séparation des fragments \textbf{petits ou peu déplacés}, précisément ceux qui comptent pour la classification (Tile, Letournel) et la planification.
+\item \textbf{Limites de l'étude}~: 5 cas, issus du train PENGWIN (scores FracSegNet optimistes)~; filtre anatomique ajouté à FracSegNet~; nnInteractive testé sur un seul cas.
+\item \textbf{Pistes}~: évaluer sur la partition test ou des données locales, filtrer les composantes isolées, affiner FracSegNet sur PENGWIN, et garder une boucle interactive (nnInteractive) pour que le clinicien valide et corrige les fragments ambigus.
+\end{itemize}
+
+
+\end{document}

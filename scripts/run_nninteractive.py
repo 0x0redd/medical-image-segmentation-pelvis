@@ -98,14 +98,36 @@ def main():
     p.add_argument("--labels", type=Path, default=ROOT / "Dataset" / "labels")
     p.add_argument("--out", type=Path, default=ROOT / "Dataset" / "predictions" / "nninteractive")
     p.add_argument("--device", default="cuda:0")
+    p.add_argument(
+        "--skip-existing",
+        action="store_true",
+        help="Skip cases that already have a prediction NIfTI",
+    )
     args = p.parse_args()
 
     from nnInteractive.model_management import ensure_model_available, get_default_model_id
     from nnInteractive.inference.inference_session import nnInteractiveInferenceSession
 
     if not torch.cuda.is_available():
-        print("CUDA required for local nnInteractive", file=sys.stderr)
+        print(
+            "CUDA required for local nnInteractive "
+            f"(torch={torch.__version__}, device requested={args.device})",
+            file=sys.stderr,
+        )
         sys.exit(1)
+
+    args.out.mkdir(parents=True, exist_ok=True)
+
+    todo = []
+    for case in args.cases:
+        out_path = args.out / f"{case}.nii.gz"
+        if args.skip_existing and out_path.exists():
+            print(f"skip {case}: already exists → {out_path}")
+            continue
+        todo.append(case)
+    if not todo:
+        print("nothing to do")
+        return
 
     model_id = get_default_model_id()
     print(f"model: {model_id}")
@@ -122,7 +144,7 @@ def main():
     session.initialize_from_trained_model_folder(str(model_path))
     print(f"license: {getattr(session, 'license', '?')}")
 
-    for case in args.cases:
+    for case in todo:
         ct = args.nifti / f"{case}.nii.gz"
         gt = args.labels / f"{case}.mha"
         if not ct.exists():

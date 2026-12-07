@@ -73,6 +73,11 @@ def nnunet_env():
     env["nnUNet_raw_data_base"] = str(HOME / "raw")
     env["nnUNet_preprocessed"] = str(HOME / "preprocessed")
     env["TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD"] = "1"  # nnU-Net v1 checkpoints hold numpy objects
+    # Jupyter sets MPLBACKEND=module://matplotlib_inline… which breaks the FracSegNet venv.
+    env["MPLBACKEND"] = "Agg"
+    env["PYTHONNOUSERSITE"] = "1"
+    for k in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV", "JUPYTER_PATH"):
+        env.pop(k, None)
     for k in ("raw", "preprocessed"):
         (HOME / k).mkdir(parents=True, exist_ok=True)
     return env
@@ -89,6 +94,7 @@ def nnunet_predict(inp, out, config, task, plans, extra=()):
 
 def extract_regions(case, ct_path, anat_path, out_dir):
     """Mask the CT with each anatomical label (logic of extract_ct_regions.py)."""
+    os.environ["MPLBACKEND"] = "Agg"  # before importing nnunet.basicFunc → matplotlib
     from nnunet.basicFunc import extractSingleFrac
     ct = sitk.ReadImage(str(ct_path))
     anat = sitk.ReadImage(str(anat_path))

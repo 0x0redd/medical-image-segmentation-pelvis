@@ -1,0 +1,121 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[hmargin=1.5cm,vmargin=1.3cm]{geometry}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{csquotes}
+
+\setlist[itemize]{leftmargin=1.2em,itemsep=1pt,topsep=1pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.3em,itemsep=1pt,topsep=1pt,parsep=0pt}
+\titlespacing*{\section}{0pt}{0.4em}{0.1em}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.5em}{}
+\setlength{\parskip}{0.15em}
+\setlength{\parindent}{0pt}
+\pagestyle{empty}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Fiche de lecture --- FracSegNet : segmentation automatique des fractures du bassin}\\[0.15em]
+{\small Test technique, stage de recherche en imagerie médicale (Laboratoire ICARE) --- Partie~2}
+\end{center}
+\vspace{-0.6em}
+
+\section{Référence}
+Liu~Y., Yibulayimu~S., Zhu~G., Shi~C., Liang~C., Zhao~C., Wu~X., Sang~Y.,
+Wang~Y. (2025). Automatic pelvic fracture segmentation: a deep learning
+approach and benchmark dataset. \textit{Frontiers in Medicine}, 12\string:1511487, 14~p., doi\string:10.3389/fmed.2025.1511487. Équipe mixte (Univ.\ Beihang, Rossum Robot,
+hôpital Jishuitan, Pékin) ; version étendue d'un article MICCAI 2023.
+
+\section{Problème traité}
+Fractures graves : sur 11\,149 patients, la mortalité
+atteint 14,2\,\% (p.~1). Avant une réduction, surtout assistée par robot,
+il faut isoler chaque fragment sur le CT pour planifier la position cible.
+Étape semi-manuelle (seuillage puis tracé de la fracture \enquote{on a slice-by-slice basis}, p.~2) : plus de 30~min,
+résultat dépendant de l'expérience du clinicien. Difficultés : anatomie
+complexe, nombre de fragments variable, surface hétérogène (écart, fissure,
+os incomplètement séparé, fragments comprimés).
+
+\section{Méthode proposée}
+Pipeline entièrement automatique en trois étapes :\vspace{-0.3em}
+\begin{enumerate}
+\item \textbf{Segmentation anatomique :} nnU-Net 3D en cascade (basse puis
+pleine résolution) extrayant les deux os coxaux et le sacrum, pré-entraîné
+sur CTPelvic1K (plus de 1\,000 CT, surtout sans fracture) puis affiné sur
+les cas fracturés.
+\item \textbf{Segmentation des fragments :} dans chaque os, un U-Net 3D
+attribue trois labels (fond, fragment principal, fragments mineurs) ; ce
+codage fixe rend le problème indépendant du nombre de fragments. Idée clé :
+une perte pondérée par une \textit{fracture distance map}, qui pénalise
+plus les erreurs près de la surface de contact. Cette
+carte est \enquote{computed on the ground-truth} (p.~4), donc utilisée
+seulement à l'entraînement. S'y ajoutent supervision multi-échelle et
+pondération progressive.
+\item \textbf{Post-traitement :} le fragment principal retiré, une analyse
+en composantes connexes (CCA) étiquette les fragments mineurs ; ceux de
+moins de 1~cm\textsuperscript{3} sont écartés.
+\end{enumerate}
+Jeu de données publié : PENGWIN, 150 CT fracturés (6 centres,
+7 scanners), annotés en quatre étapes (pré-segmentation automatique,
+correction sous 3D Slicer, identification des fragments, validation par un
+expert senior) ; accord inter-annotateurs IoU $= 0{,}984$.
+
+\section{Résultats}
+Sur 30 CT de test : Dice moyen $0{,}986$, ASSD $0{,}234$~mm. Métriques :
+Dice, ASSD, HD95, Dice local dans un rayon de 10~mm autour de la
+fracture (p.~6). Sur ce Dice local : $0{,}938$, contre $0{,}453$ pour le
+graph cut (max-flow) commercial et $0{,}541$ pour
+Swin-UNETR.
+
+\section{Regard critique}
+\textbf{Limites.}
+\begin{itemize}[label=\textsection]
+\item \textbf{Métrique globale flatteuse :} l'os sain pèse bien plus que la
+zone fracturée ; un Dice de $0{,}986$ dit peu de la fracture. Sur le Dice
+local, le gain sur un U-Net non pondéré reste faible ($0{,}938$ vs
+$0{,}929$).
+\item \textbf{Biais possible de la vérité terrain :} annotations issues
+d'un nnU-Net entraîné sur CTPelvic1K, comme le réseau évalué ; l'accord
+inter-annotateurs élevé peut en partie refléter ce point de départ.
+\item \textbf{Simplification des fragments (§5.3) :} pour homogénéiser le
+dataset et coller à la planification robotique, chaque os est limité à
+trois labels ; la CCA peut alors mal isoler les petits fragments. La
+Fig.~8 montre des échecs sur des fractures incomplètement séparées mais
+très déformées (délimitation imprécise, souvent corrigeable à la main). Seuil de
+1~cm\textsuperscript{3} adapté au robot, moins au diagnostic.
+\item \textbf{Généralisation limitée (§5.3) :} benchmark restreint, sans
+validation externe à grande échelle (fractures pelviennes peu fréquentes) ;
+robustesse seulement partielle sur quelques cas externes (Fig.~6). Fémur
+non segmenté ; 150 cas d'un seul pays ; classes rares peu représentées.
+\item \textbf{Peu d'évaluation clinique :} ni gain de temps mesuré, ni
+comparaison avec des chirurgiens, ni lien avec les classifications
+cliniques (Tile, AO/OTA, Young-Burgess).
+\end{itemize}
+
+\textbf{Perspectives des auteurs (§5.3).} Segmentation d'instances avec un
+nombre arbitraire de fragments ; remplacement du réseau anatomique par une
+détection de boîtes plus légère (plus rapide, moins d'erreurs
+cumulées) ; évaluation sur plus de benchmarks ; intégration dans des
+tâches aval (planification de pose cible, recalage CT--CBCT) puis validation clinique en
+réduction robotisée (études rétrospectives, cadavres, essais).
+
+\textbf{Intérêt pour l'analyse des fractures du bassin.} Données et code
+publics : une référence commune, reprise par le challenge PENGWIN
+2024 (meilleur IoU par fragment : $0{,}93$ en CT). Il montre qu'il
+faut évaluer près de la fracture, pas sur l'os entier seul. Les
+fragments 3D ouvrent la voie à la planification de la réduction (erreur
+d'environ 3,3~mm dans un travail des mêmes auteurs) et à la classification
+automatique (géométrie, déplacement des fragments).
+
+\section{Conclusion}
+FracSegNet rend automatique et mesurable une segmentation longue et
+manuelle. Son apport méthodologique est modeste face à un nnU-Net bien
+réglé ; sa vraie portée est le benchmark ouvert, à valider en
+multicentrique et à relier à la décision clinique.
+
+\end{document}

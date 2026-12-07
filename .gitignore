@@ -14,3 +14,37 @@ Dataset/labels/*
 !Dataset/labels/.gitkeep
 Dataset/**/*.mha
 Dataset/**/*.zip
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Node
+node_modules/
+
+# LaTeX build files (keep .tex and .pdf)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.nav
+*.snm
+*.vrb
+
+# Local model outputs (volumes, checkpoints, previews)
+pipeline/
+output/diffusion_ckpts/
+output/vista3d_raw/
+output/rapport_preview/
+
+# OS
+.DS_Store
+Thumbs.db

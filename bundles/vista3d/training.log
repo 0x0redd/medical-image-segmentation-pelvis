@@ -2,3 +2,83 @@
 2026-12-06 14:34:09,096 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
 2026-12-06 14:34:20,743 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:11.648
 2026-12-06 14:34:20,743 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:11.648
+2026-12-06 16:08:58,315 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:08:58,317 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:09:15,567 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:17.250
+2026-12-06 16:09:15,569 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:17.252
+2026-12-06 16:09:30,857 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:09:30,858 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:09:39,470 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:08.611
+2026-12-06 16:09:39,470 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:08.611
+2026-12-06 16:09:55,716 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:09:55,722 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:10:07,747 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:12.025
+2026-12-06 16:10:07,748 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:12.026
+2026-12-06 16:10:25,441 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:10:25,444 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:10:33,236 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:07.791
+2026-12-06 16:10:33,236 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:07.791
+2026-12-06 16:11:01,535 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:11:01,540 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:11:16,944 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:15.404
+2026-12-06 16:11:16,944 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:15.404
+2026-12-06 16:47:34,675 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:47:34,676 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:47:51,445 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:16.769
+2026-12-06 16:47:51,445 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:16.769
+2026-12-06 16:48:05,482 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:48:05,483 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:48:14,063 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:08.579
+2026-12-06 16:48:14,063 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:08.579
+2026-12-06 16:48:27,729 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:48:27,730 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:48:38,086 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:10.355
+2026-12-06 16:48:38,086 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:10.355
+2026-12-06 16:48:52,437 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:48:52,438 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:48:58,154 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:05.715
+2026-12-06 16:48:58,154 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:05.715
+2026-12-06 16:49:11,521 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:49:11,522 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:49:23,557 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:12.035
+2026-12-06 16:49:23,558 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:12.036
+2026-12-06 16:50:26,997 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:50:26,998 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:50:43,733 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:16.734
+2026-12-06 16:50:43,733 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:16.735
+2026-12-06 16:50:57,993 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:50:57,995 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:51:06,554 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:08.558
+2026-12-06 16:51:06,555 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:08.560
+2026-12-06 16:51:19,747 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:51:19,749 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:51:30,004 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:10.255
+2026-12-06 16:51:30,005 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:10.256
+2026-12-06 16:51:45,165 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:51:45,166 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:51:50,825 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:05.659
+2026-12-06 16:51:50,826 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:05.660
+2026-12-06 16:52:03,630 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-06 16:52:03,631 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-06 16:52:15,514 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:11.883
+2026-12-06 16:52:15,515 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:11.883
+2026-12-07 12:14:07,767 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-07 12:14:07,769 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-07 12:14:24,277 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:16.508
+2026-12-07 12:14:24,277 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:16.509
+2026-12-07 12:14:37,714 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-07 12:14:37,715 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-07 12:14:45,923 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:08.207
+2026-12-07 12:14:45,924 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:08.208
+2026-12-07 12:14:58,399 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-07 12:14:58,400 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-07 12:15:08,205 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:09.804
+2026-12-07 12:15:08,205 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:09.804
+2026-12-07 12:15:20,881 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-07 12:15:20,882 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-07 12:15:26,483 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:05.601
+2026-12-07 12:15:26,484 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:05.602
+2026-12-07 12:15:38,695 - root - INFO - Restored all variables from .//models/model.pt
+2026-12-07 12:15:38,695 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run resuming from iteration 0, epoch 0 until 1 epochs
+2026-12-07 12:15:50,322 - ignite.engine.engine.Vista3dEvaluator - INFO - Epoch[1] Complete. Time taken: 00:00:11.627
+2026-12-07 12:15:50,324 - ignite.engine.engine.Vista3dEvaluator - INFO - Engine run finished. Time taken: 00:00:11.629

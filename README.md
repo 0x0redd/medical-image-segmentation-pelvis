@@ -2,7 +2,15 @@
 
 Automatic segmentation of the pelvis (sacrum and hip bones, including fracture fragments) from CT scans, using the public PENGWIN Task 1 dataset.
 
-**Status:** exploration, inference and evaluation are done in [`Notebook.ipynb`](Notebook.ipynb) for three published models (**TotalSegmentator**, **FracSegNet**, **MedSAM**), inference only (no retraining). Metrics follow Liu et al., *Front. Med.* 2025 (DSC, ASSD, HD95, LDSC), plus PENGWIN-style IoU / HD95 / ASSD per fragment.
+**Status**
+
+| Notebook | Content |
+|---|---|
+| [`Notebook.ipynb`](Notebook.ipynb) | Exploration + **inference only** (no retraining) for **TotalSegmentator**, **FracSegNet**, **MedSAM**, **nnInteractive**, **VISTA3D** |
+| [`pipline.ipynb`](pipline.ipynb) | Annotation workflow (multi-model auto → **3D Slicer** refine → fragments → expert check) |
+| [`defusion.ipynb`](defusion.ipynb) | Diffusion multi-class adaptation (Sci. Rep. 2024 → CT pelvis); train on Colab / infer locally |
+
+Metrics follow Liu et al., *Front. Med.* 2025 (DSC, ASSD, HD95, LDSC), plus PENGWIN-style IoU / HD95 / ASSD per fragment.
 
 ## Hardware
 
@@ -18,7 +26,7 @@ All runs below were done on this laptop:
 | iGPU | Intel Iris Xe |
 | CUDA / PyTorch | CUDA 12.4, PyTorch 2.6.0 (`cu124`), driver 610.60 |
 
-Inference uses the RTX A2000 only (no TTA for FracSegNet). TotalSegmentator and MedSAM run in a conda `dl` env; FracSegNet uses an isolated nnU-Net v1.7 venv.
+Inference uses the RTX A2000 only (no TTA for FracSegNet). Conda env `dl` for TotalSegmentator / MedSAM / VISTA3D / diffusion infer; FracSegNet = isolated nnU-Net v1.7 venv; nnInteractive = conda env `nnInteractive` (Python ≥ 3.11). Diffusion **training** was also run on **Google Colab** (GPU profile).
 
 ## Dataset
 
@@ -90,8 +98,9 @@ Interactive HTML (local, needs a kernel): [`001`](output/3d/cas_001.html) · [`0
 | **MedSAM** `medsam_vit_b` | Foundation model | 2D, box prompts from TotalSegmentator pelvis masks |
 | **nnInteractive** | Interactive 3D (clicks) | One positive click per GT fragment centroid |
 | **VISTA3D** (MONAI / NVIDIA) | 3D foundation, automatic | Classes 95/96/97 → sacrum / hips; bundle in `bundles/vista3d` |
+| **Diffusion** (adapted Sci. Rep. 2024) | 2D DDPM + secondary-fragment head | Trained on 001–004 / test 005; **3D stitch** post-process |
 
-Scripts: [`scripts/run_fracsegnet.py`](scripts/run_fracsegnet.py), [`scripts/run_medsam.py`](scripts/run_medsam.py), [`scripts/run_nninteractive.py`](scripts/run_nninteractive.py), [`scripts/run_vista3d.py`](scripts/run_vista3d.py). Predictions under `Dataset/predictions/` (gitignored).
+Scripts: [`scripts/run_fracsegnet.py`](scripts/run_fracsegnet.py), [`scripts/run_medsam.py`](scripts/run_medsam.py), [`scripts/run_nninteractive.py`](scripts/run_nninteractive.py), [`scripts/run_vista3d.py`](scripts/run_vista3d.py), [`scripts/run_diffusion_infer.py`](scripts/run_diffusion_infer.py), [`scripts/stitch_diffusion_preds.py`](scripts/stitch_diffusion_preds.py). Predictions under `Dataset/predictions/` (gitignored).
 
 ### TotalSegmentator
 
@@ -229,6 +238,9 @@ Measured on the Dell Precision 5570 / RTX A2000 8 GB above. PENGWIN also uses ru
 | TotalSegmentator `total` | 1.5–3.5 min | ~10–15 min | 5 nnU-Net sub-models; first run + ~1.2 GB weights |
 | FracSegNet (cascade + fracture) | ~5–8 min | ~30–40 min | Isolated env; no TTA |
 | MedSAM (ViT-B, slice-wise) | ~5–10 min | ~30–40 min | One ViT encode per non-empty axial slice |
+| VISTA3D (3 classes) | ~0.2–1 min | ~ few min | After bundle download; A2000 8 GB OK |
+| nnInteractive (oracle clicks) | ~15–25 s / case | — | After weights; env `nnInteractive` |
+| Diffusion infer (2D + stitch) | ~10–15 min | ~1 h | Local A2000; depends on `T` / steps |
 
 ## Qualitative analysis: success and failure
 
@@ -294,9 +306,12 @@ From Liu et al., *Front. Med.* 2025, §4.2, plus PENGWIN challenge metrics:
 
 | Goal | Model | Why |
 |---|---|---|
-| Extract sacrum / iliac bones quickly | **TotalSegmentator** | Dice ~0.93–0.94 with S1 fused; no fragments; fastest here |
-| Split main vs secondary fragments | **FracSegNet** | Only model that does it; strong on these 5 cases but **train-set leakage** — re-evaluate on PENGWIN hold-out / 2026 test |
-| Zero-shot / promptable baseline | **MedSAM** | Illustrates limits of 2D SAM without 3D pelvis fine-tuning (total DSC ~0.55) |
+| Extract sacrum / iliac bones quickly | **TotalSegmentator** | Dice ~0.93–0.94 with S1 fused; no fragments; fast |
+| Split main vs secondary fragments | **FracSegNet** | Only published stack that does it here; strong on 001–005 but **train-set leakage** |
+| Zero-shot / promptable baseline | **MedSAM** | Limits of 2D SAM without 3D pelvis fine-tuning (total DSC ~0.55) |
+| MONAI 3D foundation (auto) | **VISTA3D** | Pelvis classes 95/96/97 out of the box |
+| Interactive fragment assist | **nnInteractive** | Click-per-fragment; needs prompts (oracle GT centroids in the notebook) |
+| Diffusion experiment | **defusion** | Research track; 2D DDPM + 3D stitch — not a drop-in clinical model on n=5 |
 
 Fair anatomy ranking on this subset: TotalSegmentator ≫ MedSAM. FracSegNet anatomy/fragments are reported for completeness and must be read with the leakage caveat and the declared anatomical clamp.
 
@@ -325,27 +340,87 @@ C:\Users\FERRA\.conda\envs\dl\python.exe scripts\run_vista3d.py --cases 002
 - Article: [CVPR 2025](https://openaccess.thecvf.com/content/CVPR2025/html/He_VISTA3D_A_Unified_Segmentation_Foundation_Model_For_3D_Medical_Imaging_CVPR_2025_paper.html)
 - Code / weights: [github.com/Project-MONAI/VISTA](https://github.com/Project-MONAI/VISTA) · [Hugging Face](https://huggingface.co/MONAI/vista3d) `MONAI/vista3d`
 
+## Diffusion multi-class (Sci. Rep. 2024 → pelvis)
+
+[`defusion.ipynb`](defusion.ipynb) adapts Liu et al., [*Scientific Reports* 2024](https://doi.org/10.1038/s41598-024-78688-6) (noise diffusion + hard-boundary refinement on BraTS) to PENGWIN CT:
+
+- conditional **2D DDPM** (CT → multi-class mask: sacrum / hip_left / hip_right)
+- second head for **secondary fragments** (ET analogue)
+- loss = weighted CE + weighted Dice ([`scripts/pelvis_diffusion.py`](scripts/pelvis_diffusion.py))
+
+No official paper weights — compact reimplementation (n = 5 is a demo, not BraTS-scale).
+
+**Training**
+
+| Profile | Where | Typical hyperparams |
+|---|---|---|
+| `local_a2000` | this laptop | 192², T=100, batch 4 |
+| `colab_gpu` / A100 | Google Colab | 224², T=200–1000, batch 8–12, AMP |
+
+Colab setup cell writes the model script locally (no git required), downloads PENGWIN 001–005 from Zenodo if needed, and stores checkpoints on Drive (`pelvis_diffusion_ckpts/`). On the PC, place weights in `output/diffusion_ckpts/` (or `output/*.pt`).
+
+**Inference + 3D continuity**
+
+Raw 2D slice-wise predictions are discontinuous along Z (many gaps / connected components). After inference we apply [`stitch_volume_labels`](scripts/pelvis_diffusion.py) (morphological closing along Z, hole fill, largest components, majority filter):
+
+```text
+python scripts/run_diffusion_infer.py      # infer + stitch (or stitch existing)
+python scripts/stitch_diffusion_preds.py   # stitch only; keeps *_raw2d.nii.gz
+```
+
+Outputs: `Dataset/predictions/diffusion/{001..005}.nii.gz` (stitched) and optional `*_raw2d.nii.gz`.
+
+## Annotation pipeline (3D Slicer)
+
+[`pipline.ipynb`](pipline.ipynb) mirrors the FracSegNet / Front. Med. annotation workflow:
+
+1. Initial automatic segmentation (all explored models) → `pipeline/cases/<cas>/01_auto/`
+2. Manual anatomical refinement in **3D Slicer** → `02_anat_refined/`
+3. Fracture-fragment identification (FracSegNet on refined anat) → `03_fragments_auto/`
+4. Expert validation in Slicer → `04_fragments_refined/`
+
+Open packs with **File → Add Data…** (NIfTI), **not** the DICOM module.
+
+**Review in 3D Slicer** (axial / coronal / sagittal + 3D):
+
+![3D Slicer pipeline](docs/images/slicer_pipeline_case_001.png)
+
 ## Getting started
 
-1. Download PENGWIN from [Zenodo](https://zenodo.org/records/10927452) into `Dataset/images/` and `Dataset/labels/`.
-2. CUDA GPU recommended (≥ 8 GB VRAM; see [Hardware](#hardware)). Conda env `dl` with SimpleITK, pandas, scikit-image, matplotlib, plotly, TotalSegmentator, VTK, PyTorch CUDA, MONAI (VISTA3D). Separate FracSegNet venv (nnU-Net 1.7). MedSAM checkpoint: [Zenodo](https://zenodo.org/records/10689643) `medsam_vit_b.pth`. nnInteractive: conda env `nnInteractive` (Python 3.12 + CUDA).
-3. Run `Notebook.ipynb` from the repo root. For nnInteractive, run the dedicated cells (subprocess uses the `nnInteractive` env, not the notebook kernel). VISTA3D runs in `dl` via `scripts/run_vista3d.py`.
+1. Download PENGWIN from [Zenodo](https://zenodo.org/records/10927452) into `Dataset/images/` and `Dataset/labels/` (cases 001–005 for this repo).
+2. CUDA GPU recommended (≥ 8 GB; see [Hardware](#hardware)).
+   - `dl`: SimpleITK, pandas, scikit-image, matplotlib, plotly, TotalSegmentator, VTK, PyTorch CUDA, MONAI
+   - FracSegNet venv (nnU-Net 1.7) + weights under `FRACSEGNET_HOME`
+   - MedSAM: [Zenodo](https://zenodo.org/records/10689643) `medsam_vit_b.pth`
+   - nnInteractive: conda env `nnInteractive` (Python 3.12 + CUDA)
+3. From the repo root:
+   - main evaluation → `Notebook.ipynb`
+   - Slicer annotation loop → `pipline.ipynb`
+   - diffusion train/infer → `defusion.ipynb` (or Colab) then `scripts/run_diffusion_infer.py`
 
 ## Repository structure
 
 ```text
 .
-├── Notebook.ipynb
-├── Dataset/                 docs in git; images/labels/predictions local
-├── bundles/vista3d/         MONAI VISTA3D bundle (local weights)
-├── output/3d/               Plotly HTML + static GT PNG
-├── output/fracsegnet/       multi-view 3D PNG + qual_case002 zooms
-├── docs/images/             README figures (exploration + models + zooms)
+├── Notebook.ipynb              exploration + 5 published models
+├── pipline.ipynb               annotation pipeline → 3D Slicer
+├── defusion.ipynb              diffusion (Colab / local)
+├── Dataset/                    docs in git; images/labels/predictions local
+├── pipeline/cases/             Slicer NIfTI packs per case (local)
+├── bundles/vista3d/            MONAI VISTA3D bundle (local weights)
+├── output/
+│   ├── 3d/                     Plotly HTML + static GT PNG
+│   ├── fracsegnet/             multi-view 3D PNG + qual zooms
+│   └── diffusion_ckpts/        anatomy_diffusion.pt, secondary_diffusion.pt
+├── docs/images/                README figures
 ├── scripts/
 │   ├── run_fracsegnet.py
 │   ├── run_medsam.py
 │   ├── run_nninteractive.py
 │   ├── run_vista3d.py
+│   ├── pelvis_diffusion.py
+│   ├── run_diffusion_infer.py
+│   ├── stitch_diffusion_preds.py
 │   └── _nnunet_predict_launcher.py
 ├── Revue de littérature … .md
 └── README.md
@@ -355,6 +430,7 @@ C:\Users\FERRA\.conda\envs\dl\python.exe scripts\run_vista3d.py --cases 002
 
 - Literature review in this repo (French)
 - Liu et al., Front. Med. 2025 — FracSegNet and metrics
+- Liu et al., Sci. Rep. 2024 — [diffusion multi-class + ET boundary](https://doi.org/10.1038/s41598-024-78688-6)
 - Wasserthal et al., Radiology: AI 2023 — TotalSegmentator
 - Ma et al., Nat. Commun. 2024 — MedSAM
 - Isensee et al., 2025 — [nnInteractive](https://arxiv.org/abs/2503.08373)
