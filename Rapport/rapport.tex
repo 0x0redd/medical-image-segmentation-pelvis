@@ -11,8 +11,11 @@
 \usepackage{enumitem}
 \usepackage{titlesec}
 \usepackage{xcolor}
-\newcommand{\kw}[1]{{\setlength{\fboxsep}{0.9pt}\colorbox{yellow!50}{\vphantom{Ág}\textbf{#1}}}}
 \usepackage[hidelinks]{hyperref}
+\definecolor{pelvisGray}{HTML}{5C6B73}
+\definecolor{pelvisRose}{HTML}{C86D6D}
+\definecolor{pelvisBlue}{HTML}{3B7EA1}
+\definecolor{pelvisViolet}{HTML}{7A5195}
 
 \graphicspath{{figs/}}
 \captionsetup{font=footnotesize,labelfont=bf,skip=2pt}
@@ -38,44 +41,52 @@
 \section{Contexte clinique du bassin}
 
 \subsection{Anatomie}
-Le bassin est un anneau osseux fermé formé de quatre os~: les deux \kw{os coxaux} (en avant et sur les côtés), le \kw{sacrum} et le \kw{coccyx} (en arrière).
-Chaque os coxal naît de la fusion de trois segments, \kw{ilium}, \kw{ischium} et \kw{pubis}, réunis au fond de l'\kw{acétabulum} (cartilage en Y, soudé à l'adolescence).
-L'anneau est fermé par trois articulations peu mobiles~: les deux \kw{sacro-iliaques} en arrière et la \kw{symphyse pubienne} en avant.
-Il s'articule en haut avec le rachis lombaire (charnière L5--S1) et latéralement avec les deux fémurs (articulations \kw{coxo-fémorales}).
-\textbf{Sur les scanners} (Fig.~\ref{fig:anat})~: ailes et crêtes iliaques, sacrum (promontoire, foramens), interlignes sacro-iliaques, acétabulums et têtes fémorales, branches pubiennes et trous obturés, tubérosités ischiatiques, symphyse~; selon le champ, L5 et fémur proximal.
 
-\begin{figure}[h]
+\noindent
+\begin{minipage}[t]{0.55\textwidth}
+Le bassin est un anneau osseux fermé formé de quatre os~: les deux \textbf{os coxaux} (en avant et sur les côtés), le \textbf{sacrum} et le \textbf{coccyx} (en arrière).
+Chaque os coxal naît de la fusion de trois segments, \textbf{ilium}, \textbf{ischium} et \textbf{pubis}, réunis au fond de l'\textbf{acétabulum} (cartilage en Y, soudé à l'adolescence).
+L'anneau est fermé par trois articulations peu mobiles~: les deux \textbf{sacro-iliaques} en arrière et la \textbf{symphyse pubienne} en avant.
+Il s'articule en haut avec le rachis lombaire (charnière L5--S1) et latéralement avec les deux fémurs (articulations \textbf{coxo-fémorales}).
+\textbf{Sur les scanners} (Fig.~\ref{fig:anat})~: ailes et crêtes iliaques, sacrum (promontoire, foramens), interlignes sacro-iliaques, acétabulums et têtes fémorales, branches pubiennes et trous obturés, tubérosités ischiatiques, symphyse~; selon le champ, L5 et fémur proximal.
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.42\textwidth}
+\vspace{0pt} % Aligns the top of the image with the first line of text
 \centering
-\includegraphics[width=0.56\linewidth]{anatomie_annotee.png}
-\caption{Repères osseux sur nos données (cas 001, VT PENGWIN, vue antérieure~; D = droite du patient). Gris/rose~: os coxaux droit/gauche~; bleu~: sacrum~; violet~: fragment de fracture.}
+\includegraphics[width=\linewidth]{anatomie_annotee.png}
+\captionof{figure}{Repères osseux sur nos données (cas 001, vue antérieure~; D = droite du patient). \\
+\centering{
+\textbf{\textcolor{gray!80!black}{Gris}}/\textbf{\textcolor{red!65!black}{rose}}~: os coxaux droit/gauche~;\\ \textbf{\textcolor{blue!75!black}{bleu}}~: sacrum~;\\ \textbf{\textcolor{violet}{violet}}~: fragment de fracture.}}
+
 \label{fig:anat}
-\end{figure}
+\end{minipage}
 
 \subsection{Fonctions}
-\textbf{Mécanique}~: transmission du poids du tronc vers les membres inférieurs (têtes fémorales debout, tubérosités ischiatiques assis) et absorption des contraintes de la marche~; la stabilité repose surtout sur le \kw{complexe ligamentaire sacro-iliaque postérieur}.
-\textbf{Insertions musculaires}~: fessiers, abdominaux, adducteurs, ischio-jambiers, plancher pelvien (posture, locomotion).
-\textbf{Protection}~: vessie, rectum, organes génitaux internes, vaisseaux iliaques et plexus sacré, d'où la gravité hémorragique et neurologique de certaines fractures.
+\textbf{Mécanique}~: transmission du poids du tronc vers les membres inférieurs (têtes fémorales debout, tubérosités ischiatiques assis) et absorption des contraintes de la marche~; la stabilité repose surtout sur le \textbf{complexe ligamentaire sacro-iliaque postérieur}.\\
+\textbf{Insertions musculaires}~: fessiers, abdominaux, adducteurs, ischio-jambiers, plancher pelvien (posture, locomotion).\\
+\textbf{Protection}~: vessie, rectum, organes génitaux internes, vaisseaux iliaques et plexus sacré, d'où la gravité hémorragique et neurologique de certaines fractures.\\
 \textbf{Autres}~: filière obstétricale~; réservoir de moelle hématopoïétique (biopsies, prélèvement de greffon à la crête iliaque).
 
 \subsection{Repères anatomiques de l'anneau pelvien}
 \begin{itemize}
-\item \kw{Épines iliaques antéro-supérieures (EIAS)}~: avec la symphyse, elles définissent le \kw{plan pelvien antérieur} (orientation de la cupule en prothèse de hanche, chirurgie naviguée)~; points d'entrée des fixateurs externes.
-\item \kw{Symphyse pubienne}~: un \kw{diastasis} (classiquement $>2{,}5$~cm) signe une lésion en \kw{«~livre ouvert~»}.
-\item \kw{Promontoire et foramens sacrés (S1)}~: repères de la charnière lombo-sacrée et de l'axe des vis ilio-sacrées percutanées.
-\item \kw{Lignes ilio-pectinée et ilio-ischiatique}~: matérialisent les \kw{colonnes antérieure et postérieure} de l'acétabulum (incidences de Judet) et servent à classer les fractures du cotyle.
-\item \kw{Épines et tubérosités ischiatiques}~: attaches des ligaments sacro-épineux et sacro-tubéral (stabilité postérieure), repères des voies d'abord postérieures.
+\item \textbf{Épines iliaques antéro-supérieures (EIAS)}~: avec la symphyse, elles définissent le \textbf{plan pelvien antérieur} (orientation de la cupule en prothèse de hanche, chirurgie naviguée)~; points d'entrée des fixateurs externes.
+\item \textbf{Symphyse pubienne}~: un \textbf{diastasis} (classiquement $>2{,}5$~cm) signe une lésion en \textbf{«~livre ouvert~»}.
+\item \textbf{Promontoire et foramens sacrés (S1)}~: repères de la charnière lombo-sacrée et de l'axe des vis ilio-sacrées percutanées.
+\item \textbf{Lignes ilio-pectinée et ilio-ischiatique}~: matérialisent les \textbf{colonnes antérieure et postérieure} de l'acétabulum (incidences de Judet) et servent à classer les fractures du cotyle.
+\item \textbf{Épines et tubérosités ischiatiques}~: attaches des ligaments sacro-épineux et sacro-tubéral (stabilité postérieure), repères des voies d'abord postérieures.
 \end{itemize}
 
 \subsection{Fractures et classifications}
-\kw{Fractures de l'anneau pelvien (extra-articulaires)}~: fractures isolées sans rupture de l'anneau (aile iliaque, arrachement apophysaire, branche pubienne isolée) ou ruptures associant une lésion antérieure (branches, symphyse) et postérieure (sacrum, sacro-iliaque, ilium).
-Elles sont classées selon la stabilité par \kw{Tile}~[1], repris par l'\kw{AO/OTA~61}~[3]~: \kw{type~A} stable, \kw{B} instable en rotation mais stable verticalement (livre ouvert, compression latérale), \kw{C} instable en rotation et verticalement.
-\kw{Young--Burgess}, fondée sur le mécanisme (compression latérale \kw{LC}~I--III, antéro-postérieure \kw{APC}~I--III, cisaillement vertical \kw{VS}, combiné), aide à anticiper le risque hémorragique en urgence.
-\kw{Fractures de l'acétabulum (articulaires)}~: elles touchent la surface portante de la hanche et sont décrites par \kw{Judet--Letournel}~[2] (AO/OTA~62~[3])~: cinq fractures élémentaires (parois et colonnes antérieure/postérieure, transversale) et cinq associées (en~T, deux colonnes, etc.).
+\textbf{Fractures de l'anneau pelvien (extra-articulaires)}~: fractures isolées sans rupture de l'anneau (aile iliaque, arrachement apophysaire, branche pubienne isolée) ou ruptures associant une lésion antérieure (branches, symphyse) et postérieure (sacrum, sacro-iliaque, ilium).
+Elles sont classées selon la stabilité par \textbf{Tile}~[1], repris par l'\textbf{AO/OTA~61}~[3]~: \textbf{type~A} stable, \textbf{B} instable en rotation mais stable verticalement (livre ouvert, compression latérale), \textbf{C} instable en rotation et verticalement.
+\textbf{Young--Burgess}, fondée sur le mécanisme (compression latérale \textbf{LC}~I--III, antéro-postérieure \textbf{APC}~I--III, cisaillement vertical \textbf{VS}, combiné), aide à anticiper le risque hémorragique en urgence.
+\textbf{Fractures de l'acétabulum (articulaires)}~: elles touchent la surface portante de la hanche et sont décrites par \textbf{Judet--Letournel}~[2] (AO/OTA~62~[3])~: cinq fractures élémentaires (parois et colonnes antérieure/postérieure, transversale) et cinq associées (en~T, deux colonnes, etc.).
 Le scanner avec reconstructions 3D est l'examen de référence pour classer ces lésions et planifier la chirurgie.
 
 \subsection{Bonus~: classification automatique par IA}
-Deux familles d'approches. (i)~\kw{Classification directe}~: un CNN 2D/3D (ou un transformer) prend la radiographie ou le scanner et prédit présence, localisation puis type de fracture (Tile, Young--Burgess, Judet--Letournel), par apprentissage supervisé sur des examens annotés par des experts.
-(ii)~\kw{Approche en deux temps}~: segmenter d'abord os et fragments (FracSegNet, PENGWIN, cf.~§2), puis dériver des descripteurs géométriques (atteinte antérieure/postérieure, déplacement, diastasis, atteinte des colonnes) qui alimentent des règles ou un classifieur, ce qui rend la décision plus explicable.
+Deux familles d'approches. (i)~\textbf{Classification directe}~: un CNN 2D/3D (ou un transformer) prend la radiographie ou le scanner et prédit présence, localisation puis type de fracture (Tile, Young--Burgess, Judet--Letournel), par apprentissage supervisé sur des examens annotés par des experts.
+(ii)~\textbf{Approche en deux temps}~: segmenter d'abord os et fragments (FracSegNet, PENGWIN, cf.~§2), puis dériver des descripteurs géométriques (atteinte antérieure/postérieure, déplacement, diastasis, atteinte des colonnes) qui alimentent des règles ou un classifieur, ce qui rend la décision plus explicable.
 \textit{Applications}~: triage aux urgences, priorisation de la lecture, aide à la planification et suivi standardisé.
 \textit{Limites}~: jeux de données petits et déséquilibrés (sous-types rares), reproductibilité inter-observateurs modérée des classifications elles-mêmes (donc vérité terrain bruitée), généralisation entre centres et scanners, et l'instabilité est en partie dynamique et clinique, donc invisible sur un scanner statique~; une validation prospective reste nécessaire.
 
@@ -87,7 +98,7 @@ Deux familles d'approches. (i)~\kw{Classification directe}~: un CNN 2D/3D (ou un
 \newpage
 \section{Segmentation automatique du bassin fracturé}
 
-\textbf{Objectif.} Appliquer plusieurs modèles publiés à 5 scanners de bassins fracturés (PENGWIN Task~1, cas 001--005), \textbf{sans réentraînement}, puis évaluer anatomie et fragments, et expliquer réussites et échecs. Code~: \texttt{Notebook.ipynb} (RTX~A2000 8~Go, CUDA~12.4).
+\textbf{Objectif.} Appliquer plusieurs modèles publiés à 5 scanners de bassins fracturés (PENGWIN Task~1, cas 001--005), \textbf{sans réentraînement}, puis évaluer anatomie et fragments, et expliquer réussites et échecs. \\ Code~: \texttt{https://github.com/0x0redd/medical-image-segmentation-pelvis/Notebook.ipynb} \\ (CPU	Intel Core i9-12900H (14 cores / 20 threads) , GPU	NVIDIA RTX A2000 8 GB, CUDA~12.4).
 
 \subsection{2.1~~Exploration des données}
 Les volumes \texttt{.mha} (PENGWIN, doi:10.5281/zenodo.10927452) et leur vérité terrain (VT) sont lus avec SimpleITK. On vérifie que image et masque ont la même géométrie, puis tout est réorienté en \textbf{LPS}, car les orientations d'origine sont mixtes (LPS/RAS).
