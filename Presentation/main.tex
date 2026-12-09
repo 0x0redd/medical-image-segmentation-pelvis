@@ -10,6 +10,11 @@
 \usetheme{ims}
 
 \usetikzlibrary{positioning}
+% Couleurs des rendus 3D de la VT
+\definecolor{gtgray}{RGB}{110,110,110}
+\definecolor{gtpink}{RGB}{240,120,120}
+\definecolor{gtblue}{RGB}{30,130,210}
+\definecolor{gtviolet}{RGB}{140,80,200}
 % Schéma générique d'un U-Net : #1 = entrée, #2 = sortie
 \newcommand{\unetdiagram}[2]{%
 \begin{tikzpicture}[scale=0.78,every node/.style={font=\tiny}]
@@ -33,7 +38,7 @@
 \node[above,gray] at (3.8,0.05) {skip connections};
 \end{tikzpicture}}
 
-\graphicspath{{../Rapport/figs/}{../docs/images/}{../docs/figures/exploration/}}
+\graphicspath{{graphics/}}
 \newcommand{\pdfnewline}{\texorpdfstring{\newline}{ }}
 \newcommand{\framefill}{\vskip0pt plus 1filll}
 
@@ -56,6 +61,31 @@
 \tableofcontents
 \end{frame}
 
+\begin{frame}{Ma démarche}
+\small
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  st/.style={draw=IMSBlue,fill=IMSBlue!12,rounded corners=2pt,align=center,minimum height=2.3cm,text width=3.0cm,anchor=north},
+  ar/.style={->,thick,IMSBlue}]
+\node[st] (p1) {\textbf{1. Comprendre la clinique}\\[2pt]anatomie, repères, fractures et classifications\\[2pt]+ revue de littérature (IA)};
+\node[st,right=0.4cm of p1] (p2) {\textbf{2. Lire l'article}\\[2pt]FracSegNet~: problème, méthode, résultats\\[2pt]+ regard critique};
+\node[st,right=0.4cm of p2] (p3) {\textbf{3. Expérimenter}\\[2pt]5 CT PENGWIN, 6 modèles sans réentraînement\\[2pt]exploration, inférence, évaluation, analyse 3D};
+\node[st,right=0.4cm of p3,draw=IMSOrange,fill=IMSOrange!15] (p4) {\textbf{4. Aller plus loin}\\[2pt]pipeline d'annotation semi-automatique dans 3D Slicer};
+\draw[ar] (p1) -- (p2); \draw[ar] (p2) -- (p3); \draw[ar] (p3) -- (p4);
+\end{tikzpicture}
+\vskip0.4cm
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Fil conducteur}
+Partir de la question clinique (\emph{séparer les fragments pour classer et planifier}), puis vérifier ce que les modèles publiés savent vraiment faire.
+\end{block}
+\column{0.48\textwidth}
+\begin{block}{Livrables}
+Rapport (3 p.), fiche de lecture (1 p.), notebooks et scripts reproductibles.
+\end{block}
+\end{columns}
+\end{frame}
+
 %=====================================================================
 \section{Contexte clinique}
 %=====================================================================
@@ -63,79 +93,124 @@
 
 \begin{frame}{Anatomie du bassin}
 \begin{columns}[T]
-\column{0.46\textwidth}
+\column{0.56\textwidth}
+\small
 \begin{itemize}
-\item Anneau osseux fermé~: \alert{2 os coxaux}, \alert{sacrum}, coccyx.
-\item Os coxal = \textbf{ilium} + \textbf{ischium} + \textbf{pubis}, réunis à l'\textbf{acétabulum}.
-\item 3 articulations peu mobiles~: 2 \textbf{sacro-iliaques} (arrière), \textbf{symphyse pubienne} (avant).
-\item Fonctions~: transmettre le poids, insertions musculaires, \textbf{protéger} vessie, rectum, vaisseaux iliaques, plexus sacré.
+\item Le bassin est un \textbf{anneau d'os}~: \alert{2 os de la hanche} (os coxaux) + le \alert{sacrum} à l'arrière.
+\item Chaque os de la hanche = 3 os soudés (\textbf{ilium}, \textbf{ischium}, \textbf{pubis}), qui se rejoignent au niveau de la \textbf{cavité de la hanche} (acétabulum).
+\item L'anneau tient grâce à 3 joints presque fixes~: 2 à l'arrière (\textbf{sacro-iliaques}), 1 à l'avant (\textbf{symphyse pubienne}).
+\item Son rôle~: porter le poids du corps et \textbf{protéger} les organes (vessie, rectum), les gros vaisseaux et les nerfs.
 \end{itemize}
 \vskip0.2cm
 \begin{block}{Pourquoi c'est grave}
-Fracture instable $\Rightarrow$ risque \textbf{hémorragique} et neurologique.
+Si l'anneau casse et bouge, il peut abîmer les vaisseaux et les nerfs $\Rightarrow$ risque de \textbf{saignement important}.
 \end{block}
-\column{0.52\textwidth}
+\column{0.40\textwidth}
 \centering
-\includegraphics[width=\linewidth]{anatomie_annotee.png}\\
-{\scriptsize Cas 001 (nos données)~: os coxaux, sacrum (bleu), fragment (violet).}
+\includegraphics[width=\linewidth,height=0.70\textheight,keepaspectratio]{gt_3d_case_001_stack.png}\\[2pt]
+{\scriptsize Cas 001, vérité terrain 3D~: os coxaux (gris, rose), sacrum (bleu), fragment secondaire (violet).}
 \end{columns}
 \end{frame}
 
 \begin{frame}{Repères anatomiques}
 \begin{columns}[T]
-\column{0.55\textwidth}
+\column{0.50\textwidth}
+\small
+Des points faciles à repérer sur le scanner, qui guident le chirurgien~:
 \begin{itemize}
-\item \textbf{EIAS} + symphyse $\Rightarrow$ \alert{plan pelvien antérieur} (cupule de prothèse, chirurgie naviguée).
-\item \textbf{Symphyse}~: diastasis $>2{,}5$~cm $\Rightarrow$ lésion en «~livre ouvert~».
-\item \textbf{Promontoire, foramens S1}~: axe des vis ilio-sacrées.
-\item \textbf{Lignes ilio-pectinée / ilio-ischiatique}~: colonnes antérieure / postérieure de l'acétabulum.
-\item \textbf{Épines et tubérosités ischiatiques}~: ligaments sacro-épineux / sacro-tubéral (stabilité postérieure).
+\item \textbf{Épines iliaques avant (EIAS) + symphyse}~: définissent le \alert{plan du bassin}, utilisé pour bien orienter une prothèse de hanche.
+\item \textbf{Symphyse}~: si elle s'ouvre de plus de 2,5~cm, le bassin s'est ouvert «~comme un livre~».
+\item \textbf{Haut du sacrum (S1)}~: indique où et dans quelle direction placer les vis qui fixent le sacrum.
+\item \textbf{Lignes de l'acétabulum}~: montrent si la fracture touche l'avant ou l'arrière de la cavité de la hanche.
+\item \textbf{Épines ischiatiques}~: points d'attache des ligaments qui stabilisent l'arrière du bassin.
 \end{itemize}
-\column{0.40\textwidth}
+\column{0.48\textwidth}
 \centering
-\includegraphics[height=0.72\textheight]{Gemini_Generated_Image_l0nz1rl0nz1rl0nz.jpeg}\\
-{\tiny Illustration (générée par IA).}
+\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{coronal_projections.png}\\
+{\scriptsize Cas 001 à 005, vue de face~: os du scanner (haut) et vérité terrain (bas). On y voit la symphyse, les sacro-iliaques et les cavités de la hanche.}
 \end{columns}
 \end{frame}
 
-\begin{frame}{Fractures et classifications}
+\begin{frame}{Fractures (1/2)~: l'anneau du bassin}
+\framesubtitle{fractures hors articulation}
 \begin{columns}[T]
-\column{0.5\textwidth}
-\begin{block}{Anneau pelvien (extra-articulaire)}
-\textbf{Tile / AO-OTA 61} (stabilité)~:
+\column{0.48\textwidth}
+\begin{block}{Tile / AO-OTA 61~: l'anneau tient-il encore~?}
 \begin{itemize}
-\item \textbf{A}~: stable
-\item \textbf{B}~: instable en rotation (livre ouvert, compression latérale)
-\item \textbf{C}~: instable en rotation \emph{et} verticalement
-\end{itemize}
-\textbf{Young--Burgess} (mécanisme)~: LC, APC, VS, combiné $\Rightarrow$ anticiper l'hémorragie.
-\end{block}
-\column{0.46\textwidth}
-\begin{block}{Acétabulum (articulaire)}
-\textbf{Judet--Letournel / AO-OTA 62}~:
-\begin{itemize}
-\item 5 fractures élémentaires (parois, colonnes, transversale)
-\item 5 associées (en T, deux colonnes\ldots)
+\item \textbf{A}~: \textbf{stable}, l'anneau ne bouge pas.
+\item \textbf{B}~: il \textbf{tourne} (s'ouvre comme un livre ou se referme).
+\item \textbf{C}~: il tourne \emph{et} \textbf{monte}~: le plus grave.
 \end{itemize}
 \end{block}
-\vskip0.3cm
+\column{0.48\textwidth}
+\begin{block}{Young--Burgess~: d'où vient le choc~?}
+\begin{itemize}
+\item \textbf{LC}~: choc sur le \textbf{côté} (l'anneau se referme).
+\item \textbf{APC}~: choc de \textbf{face} (l'anneau s'ouvre).
+\item \textbf{VS}~: choc \textbf{vertical} (chute de haut).
+\item \textbf{Combiné}~: plusieurs à la fois.
+\end{itemize}
+\end{block}
+\end{columns}
+\vskip0.4cm
+\begin{alertblock}{À quoi ça sert}
+Tile dit si l'anneau est \textbf{stable} (opérer ou non)~; Young--Burgess aide à \textbf{prévoir le saignement} dès l'arrivée aux urgences.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Fractures (2/2)~: la cavité de la hanche}
+\framesubtitle{fractures articulaires de l'acétabulum~: classification de Judet--Letournel (AO-OTA 62)}
+\begin{columns}[T]
+\column{0.58\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{images.jpg}\\
+{\scriptsize Les 10 types de Judet--Letournel~: 5 élémentaires (gauche), 5 associées (droite).}
+\column{0.40\textwidth}
+\small
+\begin{block}{5 élémentaires~: un seul trait}
+Paroi antérieure, colonne antérieure, paroi postérieure, colonne postérieure, transversale.
+\end{block}
+\begin{block}{5 associées~: plusieurs traits}
+Deux colonnes, en T, colonne + paroi postérieures, transversale + paroi postérieure, colonne antérieure + hémi-transversale postérieure.
+\end{block}
 \begin{alertblock}{Examen de référence}
-Scanner + reconstructions 3D pour classer et planifier.
+Le \textbf{scanner} avec images 3D, pour classer et préparer l'opération.
 \end{alertblock}
 \end{columns}
 \end{frame}
 
 \begin{frame}{Bonus~: classification automatique par IA}
 \framesubtitle{brève revue de littérature (2020--2026)}
+\small
+\begin{columns}[T]
+\column{0.55\textwidth}
+\textbf{Trois approches}
 \begin{itemize}
-\item \textbf{Détection sur radiographie} (la plus mature)~: PelviXNet AUROC 0,973~; réseaux siamois (symétrie G/D) AUC 0,977~; méta-analyse 2026 (14 études)~: \alert{AUC 0,94}, Se 0,90, Sp 0,93.
-\item \textbf{Classification / gradation}~: AO/OTA A/B/C sur radio, exactitude 0,69--0,88~; instabilité de Tile sur CT, 74--85\,\%.
-\item \textbf{Segmentation puis analyse}~: isoler os et fragments (FracSegNet, PENGWIN~: \alert{IoU 0,93} en CT) puis classer $\Rightarrow$ plus explicable.
+\item \textbf{Détecter} une fracture sur radio (la plus avancée)
+  \begin{itemize}
+  \item PelviXNet~: AUROC 0,97
+  \item Méta-analyse 2026 (14 études)~: \alert{AUC 0,94}
+  \end{itemize}
+\item \textbf{Classer} le type de fracture
+  \begin{itemize}
+  \item AO/OTA A/B/C sur radio~: \alert{69--88\,\%} justes
+  \item Stabilité de Tile sur CT~: 74--85\,\%
+  \end{itemize}
+\item \textbf{Segmenter puis classer} sur CT
+  \begin{itemize}
+  \item FracSegNet / PENGWIN~: \alert{IoU 0,93}
+  \item Plus explicable~: on voit les fragments
+  \end{itemize}
 \end{itemize}
-\vskip0.2cm
-\begin{alertblock}{Limites}
-Données privées et déséquilibrées, forte hétérogénéité ($I^2>90\,\%$), accord inter-lecteurs limité, peu de validation externe~; l'instabilité \emph{dynamique} reste invisible sur un scanner statique.
-\end{alertblock}
+\column{0.40\textwidth}
+\textbf{Limites}
+\begin{itemize}
+\item Données \textbf{privées} et peu nombreuses
+\item Peu de \textbf{validation externe}
+\item Les experts ne classent pas toujours pareil
+\item Scanner \textbf{statique}~: l'instabilité réelle n'est pas toujours visible
+\end{itemize}
+\end{columns}
 \end{frame}
 
 %=====================================================================
@@ -144,48 +219,66 @@ Données privées et déséquilibrées, forte hétérogénéité ($I^2>90\,\%$),
 \framecard{2. Lecture~: FracSegNet\\\vspace{4pt}\normalsize Liu \textit{et al.}, Frontiers in Medicine, 2025}
 
 \begin{frame}{FracSegNet~: problème et méthode}
+\small
 \begin{columns}[T]
-\column{0.40\textwidth}
-\begin{block}{Problème}
+\column{0.42\textwidth}
+\textbf{Le problème}
 \begin{itemize}
-\item Mortalité \textbf{14,2\,\%} (11\,149 patients).
-\item Isoler chaque fragment sur le CT avant une réduction (robot)~: semi-manuel, \textbf{$>$30 min}, dépend de l'expérience.
+\item Fracture du bassin~: \textbf{14\,\%} de mortalité.
+\item Avant d'opérer (ou d'utiliser un robot), il faut isoler \textbf{chaque fragment} sur le scanner.
+\item Aujourd'hui~: fait à la main, \alert{plus de 30 min}, résultat variable selon la personne.
 \end{itemize}
-\end{block}
-\column{0.56\textwidth}
-\begin{block}{Pipeline en 3 étapes}
+\vskip0.2cm
+\textbf{Les données (PENGWIN)}
+\begin{itemize}
+\item 150 scanners, 6 hôpitaux, publiés en accès libre.
+\end{itemize}
+\column{0.54\textwidth}
+\textbf{La méthode en 3 étapes}
 \begin{enumerate}
-\item \textbf{Anatomie}~: nnU-Net 3D en cascade (2 os coxaux + sacrum), pré-entraîné sur CTPelvic1K.
-\item \textbf{Fragments}~: U-Net 3D par os, \alert{3 labels} (fond, principal, mineurs)~; perte pondérée par une \textit{fracture distance map}.
-\item \textbf{Post-traitement}~: composantes connexes, fragments $<1$~cm\textsuperscript{3} écartés.
+\item \textbf{Trouver les os}
+  \begin{itemize}
+  \item un réseau 3D sépare sacrum, os coxal gauche et droit.
+  \end{itemize}
+\item \textbf{Couper chaque os en fragments}
+  \begin{itemize}
+  \item un 2\textsuperscript{e} réseau regarde un os à la fois~;
+  \item il est entraîné à \alert{regarder surtout le trait de fracture}.
+  \end{itemize}
+\item \textbf{Nettoyer}
+  \begin{itemize}
+  \item on retire les morceaux de moins de 1~cm\textsuperscript{3}.
+  \end{itemize}
 \end{enumerate}
-\end{block}
-Jeu publié~: \textbf{PENGWIN}, 150 CT, 6 centres, accord inter-annotateurs IoU 0,984.
 \end{columns}
 \end{frame}
 
 \begin{frame}{FracSegNet~: résultats et regard critique}
+\small
 \begin{columns}[T]
 \column{0.42\textwidth}
-\begin{exampleblock}{Résultats (30 CT de test)}
+\textbf{Résultats (30 scanners de test)}
 \begin{itemize}
-\item Dice \textbf{0,986}, ASSD \textbf{0,234~mm}
-\item Dice local (10~mm autour de la fracture)~: \alert{0,940}
-\item vs graph cut 0,453, Swin-UNETR 0,541
+\item Recouvrement global~: Dice \textbf{0,986}.
+\item Près du trait de fracture~: Dice \alert{0,940}.
+\item Bien meilleur que les anciennes méthodes (0,45 à 0,54).
 \end{itemize}
-\end{exampleblock}
+\vskip0.2cm
+\textbf{Intérêt}
+\begin{itemize}
+\item Données et code \alert{ouverts}~: tout le monde peut comparer.
+\item Bonne idée~: mesurer la qualité \textbf{près de la fracture}.
+\end{itemize}
 \column{0.54\textwidth}
-\begin{alertblock}{Limites}
+\textbf{Limites}
 \begin{itemize}
-\item Dice global flatteur~; gain faible sur un U-Net (0,940 vs 0,929).
-\item VT pré-segmentée par un nnU-Net $\Rightarrow$ biais possible.
-\item 3 labels par os~: petits fragments perdus.
-\item 150 cas d'un seul pays, pas de validation externe ni clinique.
+\item Le Dice global est \textbf{trop flatteur}~: il cache les erreurs au bord.
+\item Gain faible face à un U-Net simple (0,940 vs 0,929).
+\item La vérité terrain a été pré-faite par un réseau $\Rightarrow$ \textbf{biais} possible.
+\item Seulement 3 classes par os~: les \textbf{petits fragments} sont perdus.
+\item Un seul pays, \textbf{pas de test externe} ni clinique.
 \end{itemize}
-\end{alertblock}
 \end{columns}
-\vskip0.3cm
-\textbf{Intérêt}~: le vrai apport est le \alert{benchmark ouvert} (données + code), et l'idée d'évaluer \emph{près de la fracture}.
 \end{frame}
 
 %=====================================================================
@@ -226,32 +319,55 @@ Des modèles \textbf{publiés}, utilisés \alert{sans réentraînement}, savent-
 \end{itemize}
 \vskip0.1cm
 \centering
-\includegraphics[width=\linewidth]{gt_coronal.png}\\
-{\scriptsize VT en projection coronale, cas 001 à 005 (une nuance par fragment).}
+\includegraphics[width=0.92\linewidth,height=0.42\textheight,keepaspectratio]{slices_case_001.png}\\
+{\scriptsize Cas 001, coupes orthogonales~: CT (haut), VT (bas~; rouge sacrum, bleu iliaque G, vert iliaque D, nuances = fragments).}
+\end{frame}
+
+\begin{frame}{Exploration~: vérité terrain en 3D}
+\begin{columns}[T]
+\column{0.36\textwidth}
+\small
+\begin{itemize}
+\item Rendus 3D (VTK) de la VT pour chaque cas, 3 vues.
+\item Couleurs~:
+  \begin{itemize}
+  \item \textcolor{gtgray}{\textbf{gris}} / \textcolor{gtpink}{\textbf{rose}}~: os coxaux
+  \item \textcolor{gtblue}{\textbf{bleu}}~: sacrum
+  \item \textcolor{gtviolet}{\textbf{violet}}~: fragments secondaires
+  \end{itemize}
+\item \textbf{Cas 003}~: iliaque fracturé en \alert{4 fragments} (aile + cadre obturateur).
+\item \textbf{Cas 002}~: petits fragments sacrés et pubiens, \alert{peu déplacés}.
+\end{itemize}
+\column{0.62\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{gt_3d_case_003.png}\\[-1pt]
+{\scriptsize Cas 003}\\[2pt]
+\includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{gt_3d_case_002.png}\\[-1pt]
+{\scriptsize Cas 002}
+\end{columns}
 \end{frame}
 
 \begin{frame}{Métriques~: lesquelles et pourquoi}
+\small
 \begin{columns}[T]
 \column{0.48\textwidth}
-\begin{block}{Anatomie (fragments fusionnés par os)}
+\textbf{Pour les os entiers}
 \begin{itemize}
-\item \textbf{DSC}~: recouvrement volumique (0 à 1).
-\item \textbf{HD95}~: pire écart de contour, sans être dominé par un voxel isolé (mm)~; moyenne \emph{et} médiane.
-\item \textbf{ASSD}~: écart moyen de surface (mm), lisible par un chirurgien.
+\item \textbf{DSC}~: part du volume bien trouvée (0 = rien, 1 = parfait).
+\item \textbf{HD95}~: la plus grosse erreur de contour, en mm (on ignore les 5\,\% de points les plus extrêmes).
+\item \textbf{ASSD}~: l'erreur \emph{moyenne} du contour, en mm~: facile à lire pour un chirurgien.
 \end{itemize}
-\end{block}
 \column{0.48\textwidth}
-\begin{block}{Fragments}
+\textbf{Pour les fragments}
 \begin{itemize}
-\item \textbf{LDSC}~: Dice dans 10~mm autour de la surface de fracture (protocole Liu \textit{et~al.}).
-\item \textbf{IoU par fragment} après appariement glouton (protocole PENGWIN).
-\item \textbf{Rappel}~: fragments retrouvés avec IoU $>0{,}5$.
+\item \textbf{LDSC}~: le DSC mesuré seulement \textbf{près du trait de fracture} (10~mm).
+\item \textbf{IoU par fragment}~: chaque fragment prédit est comparé au bon fragment de la VT.
+\item \textbf{Rappel}~: combien de fragments sont retrouvés (IoU $>0{,}5$).
 \end{itemize}
-\end{block}
 \end{columns}
-\vskip0.3cm
-\begin{alertblock}{Pourquoi pas le Dice seul~?}
-Un gros fragment principal «~cache~» l'erreur à la frontière~: le Dice global reste haut même si la fracture est mal coupée.
+\vskip0.4cm
+\begin{alertblock}{Pourquoi pas le DSC seul~?}
+Le gros fragment principal fait monter le score~: le DSC reste haut même si le \textbf{trait de fracture est mal placé}.
 \end{alertblock}
 \end{frame}
 
@@ -284,24 +400,27 @@ Pour chaque modèle~: \alert{objectif}, \alert{données d'entraînement}, \alert
 \small
 \begin{columns}[T]
 \column{0.48\textwidth}
-\begin{block}{Objectif}
-Segmenter automatiquement \textbf{117 structures} sur n'importe quel CT de routine (os, organes, muscles, vaisseaux).
-\end{block}
-\begin{block}{Données d'entraînement}
-$\approx$1\,200 CT cliniques variés (hôpital universitaire de Bâle~: scanners, protocoles, pathologies), annotations semi-automatiques corrigées à la main. \textbf{Peu de bassins fracturés.}
-\end{block}
-\column{0.48\textwidth}
-\begin{block}{Comment il voit l'image}
+\textbf{Objectif}
 \begin{itemize}
-\item Le \textbf{volume 3D} entier, rééchantillonné à \textbf{1,5~mm} isotrope.
-\item HU écrêtées puis centrées-réduites (normalisation CT de nnU-Net).
-\item Découpé en \textbf{patchs 3D} (fenêtre glissante), recollés avec pondération gaussienne.
-\item 5 sous-modèles, chacun pour un groupe de classes, puis fusion.
+\item Segmenter \textbf{117 structures} (os, organes, muscles, vaisseaux) sur n'importe quel scanner.
 \end{itemize}
-\end{block}
-\begin{alertblock}{Dans notre étude}
-Sacrum = \texttt{sacrum} + \texttt{vertebrae\_S1} (S1 est une classe à part).
-\end{alertblock}
+\vskip0.2cm
+\textbf{Données d'entraînement}
+\begin{itemize}
+\item $\approx$1\,200 scanners d'un hôpital (Bâle), très variés.
+\item \alert{Peu de bassins fracturés}~: il connaît surtout des os sains.
+\end{itemize}
+\column{0.48\textwidth}
+\textbf{Comment il voit l'image}
+\begin{itemize}
+\item Tout le \textbf{volume 3D}, remis à une taille de voxel fixe (1,5~mm).
+\item Le volume est découpé en \textbf{petits cubes 3D}, analysés un par un, puis recollés.
+\end{itemize}
+\vskip0.2cm
+\textbf{Dans notre étude}
+\begin{itemize}
+\item Il range la 1\textsuperscript{re} vertèbre sacrée (S1) à part~: on l'a \textbf{ajoutée au sacrum}.
+\end{itemize}
 \end{columns}
 \end{frame}
 
@@ -313,10 +432,12 @@ Sacrum = \texttt{sacrum} + \texttt{vertebrae\_S1} (S1 est une classe à part).
 \unetdiagram{Patch CT 3D}{117 classes}
 \column{0.46\textwidth}
 \begin{itemize}
-\item \textbf{Encodeur} (bleu)~: 6 niveaux, 32 $\rightarrow$ 320 filtres~; chaque niveau = 2 $\times$ [Conv $3^3$ $\rightarrow$ InstanceNorm $\rightarrow$ LeakyReLU]~; sous-échantillonnage par conv. de pas 2.
-\item \textbf{Goulot}~: contexte global (où est l'os~?).
-\item \textbf{Décodeur} (orange)~: conv. transposée + \textbf{skip connections} (pointillés) qui ramènent les détails fins (où est le bord~?).
-\item Sortie softmax par voxel~; perte \textbf{Dice + entropie croisée}~; \emph{deep supervision}.
+\item \textbf{Encodeur} (bleu)~: réduit l'image étape par étape pour comprendre \textbf{ce qu'il y a} (6 niveaux, de 32 à 320 filtres).
+\item \textbf{Goulot}~: vue d'ensemble~: \emph{où est l'os~?}
+\item \textbf{Décodeur} (orange)~: agrandit à nouveau l'image pour dessiner le masque.
+\item \textbf{Skip connections} (pointillés)~: renvoient les détails fins~: \emph{où est le bord~?}
+\item \textbf{Sortie}~: une classe par voxel (117 structures).
+\item \textbf{Brique de base}~: convolution 3D + normalisation + activation, répétée 2 fois par niveau.
 \end{itemize}
 \end{columns}
 \end{frame}
@@ -337,21 +458,21 @@ Cas & DSC & HD95 (mm) & ASSD (mm) \\
 004 & 0,925 & 1,69 & 0,64 \\
 005 & 0,937 & 1,41 & 0,57 \\
 \midrule
-\textbf{Moy.} & $\mathbf{0{,}934}$ & $\mathbf{1{,}58}$ & $\mathbf{0{,}62}$ \\
+\textbf{Moy.} & \textbf{0,934} & \textbf{1,58} & \textbf{0,62} \\
 \bottomrule
 \end{tabular}\\[2pt]
 {\scriptsize Moyenne des 3 os par cas.}
-\normalsize
+\small
 \vskip0.2cm
 \begin{itemize}
-\item \textbf{Stable}~: 0,925 à 0,942 sur les 5 cas.
-\item Sans S1~: DSC sacrum \alert{0,821} au lieu de 0,939.
-\item Faux positifs~: liseré à $<2$~mm de la VT, peu dense $\Rightarrow$ \textbf{convention de contour}, pas une erreur.
+\item \textbf{Bon et régulier}~: DSC 0,93 sur tous les cas.
+\item Sans ajouter S1, le sacrum tombe à \alert{0,82}.
+\item Ses erreurs~: un fin liseré autour de l'os ($<2$~mm)~: une autre façon de tracer le bord, \textbf{pas une vraie erreur}.
 \end{itemize}
 \column{0.54\textwidth}
 \centering
-\includegraphics[width=\linewidth]{ts_overlay_case_001.png}\\
-{\scriptsize Cas 001~: VT (haut) vs TotalSegmentator (bas).}
+\includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{ts_overlay_case_001.png}\\
+{\scriptsize Cas 001~: vérité terrain (haut) vs TotalSegmentator (bas).}
 \end{columns}
 \end{frame}
 
@@ -364,89 +485,90 @@ Cas & DSC & HD95 (mm) & ASSD (mm) \\
 \small
 \begin{columns}[T]
 \column{0.48\textwidth}
-\begin{block}{Objectif}
-Séparer chaque \textbf{fragment} osseux pour planifier une \textbf{réduction robotisée}.
-\end{block}
-\begin{block}{Données d'entraînement}
+\textbf{Objectif}
 \begin{itemize}
-\item Anatomie~: pré-entraînée sur \textbf{CTPelvic1K} ($>$1\,000 CT, surtout sans fracture), affinée sur PENGWIN.
-\item Fragments~: \textbf{PENGWIN}, 150 CT fracturés, 6 centres (120 entraînement / 30 test).
-\item \alert{Nos 5 cas sont dans le train public.}
+\item Séparer chaque \textbf{fragment} d'os, pour préparer l'opération (ou un robot).
 \end{itemize}
-\end{block}
+\vskip0.2cm
+\textbf{Données d'entraînement}
+\begin{itemize}
+\item Os~: $>$1\,000 scanners, surtout \textbf{sans fracture} (CTPelvic1K).
+\item Fragments~: \textbf{150 scanners fracturés} (PENGWIN, 6 hôpitaux).
+\item \alert{Nos 5 cas en font partie}~: il les a déjà vus.
+\end{itemize}
 \column{0.48\textwidth}
-\begin{block}{Comment il voit l'image}
+\textbf{Comment il voit l'image}
 \begin{enumerate}
-\item \textbf{Volume entier}, d'abord en basse résolution (contexte), puis en pleine résolution (détails)~: sacrum, iliaque G/D.
-\item Puis \textbf{chaque os isolé} (CT masqué par l'os)~: le 2\textsuperscript{e} réseau ne voit qu'un os à la fois.
-\item À l'entraînement, une carte de distance à la fracture pousse le réseau à regarder \textbf{la frontière}.
+\item D'abord \textbf{tout le volume 3D}, pour trouver les 3 os.
+\item Puis \textbf{un os à la fois}~: le reste de l'image est masqué.
+\item À l'entraînement, on lui fait \alert{regarder surtout le trait de fracture}.
 \end{enumerate}
-\end{block}
 \end{columns}
 \end{frame}
 
 \begin{frame}{FracSegNet~: architecture}
 \small
 \centering
-\begin{tikzpicture}[font=\scriptsize,
-  box/.style={draw=IMSBlue,fill=IMSBlue!12,rounded corners=2pt,align=center,minimum height=1.0cm,text width=2.3cm},
-  hot/.style={draw=IMSOrange,fill=IMSOrange!15,rounded corners=2pt,align=center,minimum height=1.0cm,text width=2.3cm},
+\begin{tikzpicture}[font=\footnotesize,
+  box/.style={draw=IMSBlue,fill=IMSBlue!12,rounded corners=2pt,align=center,minimum height=1.3cm,text width=2.6cm},
+  hot/.style={draw=IMSOrange,fill=IMSOrange!15,rounded corners=2pt,align=center,minimum height=1.3cm,text width=2.6cm},
   ar/.style={->,thick,IMSBlue}]
-\node[box] (ct) {CT 3D};
-\node[box,right=0.45cm of ct] (lr) {nnU-Net 3D\\basse résolution};
-\node[box,right=0.45cm of lr] (fr) {nnU-Net 3D\\pleine résolution\\(+ sortie basse rés.)};
-\node[hot,right=0.45cm of fr] (fx) {nnU-Net 3D\\«~fracture~»\\un os à la fois};
-\node[box,right=0.45cm of fx] (cc) {Composantes\\connexes\\($\geq1$~cm\textsuperscript{3})};
-\draw[ar] (ct) -- (lr); \draw[ar] (lr) -- (fr); \draw[ar] (fr) -- node[above]{os} (fx); \draw[ar] (fx) -- (cc);
-\node[below=0.15cm of fr,text width=2.6cm,align=center] {\tiny sacrum / iliaque G / D};
-\node[below=0.15cm of fx,text width=2.6cm,align=center] {\tiny 3 labels~: fond, principal, secondaires};
-\node[below=0.15cm of cc,text width=2.6cm,align=center] {\tiny un label par fragment};
+\node[box] (ct) {\textbf{Scanner 3D}};
+\node[box,right=0.7cm of ct] (an) {\textbf{1. Trouver les os}\\U-Net 3D\\(sacrum, hanche G, D)};
+\node[hot,right=0.7cm of an] (fx) {\textbf{2. Couper en fragments}\\U-Net 3D,\\un os à la fois};
+\node[box,right=0.7cm of fx] (cc) {\textbf{3. Nettoyer}\\retirer les morceaux\\$<1$~cm\textsuperscript{3}};
+\draw[ar] (ct) -- (an); \draw[ar] (an) -- (fx); \draw[ar] (fx) -- (cc);
 \end{tikzpicture}
-\vskip0.4cm
+\vskip0.5cm
 \begin{columns}[T]
 \column{0.48\textwidth}
-\begin{block}{Couches}
-Même brique que TotalSegmentator~: U-Net 3D nnU-Net (Conv $3^3$ + InstanceNorm + LeakyReLU, skip connections). La cascade donne la sortie basse résolution comme \textbf{canaux d'entrée} supplémentaires.
-\end{block}
+\textbf{Les réseaux}
+\begin{itemize}
+\item Même brique que TotalSegmentator~: un \textbf{U-Net 3D} (nnU-Net).
+\item Étape 1 en deux passes~: \textbf{grossière} (contexte) puis \textbf{fine} (détails).
+\item Étape 2 donne 3 classes par os~: fond, fragment \textbf{principal}, fragments \textbf{secondaires}.
+\end{itemize}
 \column{0.48\textwidth}
-\begin{block}{L'idée clé}
-Perte Dice + CE \textbf{pondérée par une \textit{fracture distance map}}~: plus de poids près de la surface de contact~; supervision multi-échelle~; passage progressif à la perte pondérée.
-\end{block}
+\textbf{L'idée clé}
+\begin{itemize}
+\item Une \alert{carte de distance à la fracture}~: les erreurs près du trait comptent \textbf{plus} dans la perte.
+\item Le réseau apprend donc à bien placer la \textbf{frontière entre fragments}.
+\end{itemize}
 \end{columns}
 \end{frame}
 
 \begin{frame}{FracSegNet~: résultats sur les 5 cas}
 \small
 \begin{columns}[T]
-\column{0.58\textwidth}
+\column{0.55\textwidth}
 \footnotesize
 \centering
-\begin{tabular}{@{}lccc|ccc@{}}
+\begin{tabular}{@{}lccc|cc@{}}
 \toprule
- & \multicolumn{3}{c|}{Anatomie (3 os)} & \multicolumn{3}{c}{Fragments} \\
-Cas & DSC & HD95 & ASSD & $n$ VT & Retrouvés & IoU moy. \\
+ & \multicolumn{3}{c|}{Os entiers} & \multicolumn{2}{c}{Fragments} \\
+Cas & DSC & HD95 & ASSD & Retrouvés & IoU moy. \\
 \midrule
-001 & 0,994 & 0,78 & 0,13 & 4 & 4/4 & 0,97 \\
-002 & 0,985 & 0,81 & \alert{1,85} & 6 & \alert{4/6} & \alert{0,64} \\
-003 & 0,987 & 0,76 & 0,14 & 6 & 5/6 & 0,76 \\
-004 & 0,986 & 0,84 & 0,15 & 6 & 6/6 & 0,93 \\
-005 & 0,988 & 0,90 & 0,13 & 6 & 6/6 & 0,94 \\
+001 & 0,994 & 0,78 & 0,13 & 4/4 & 0,97 \\
+002 & 0,985 & 0,81 & \alert{1,85} & \alert{4/6} & \alert{0,64} \\
+003 & 0,987 & 0,76 & 0,14 & 5/6 & 0,76 \\
+004 & 0,986 & 0,84 & 0,15 & 6/6 & 0,93 \\
+005 & 0,988 & 0,90 & 0,13 & 6/6 & 0,94 \\
 \midrule
-\textbf{Tous} & \textbf{0,988} & \textbf{0,82} & \textbf{0,48} & \textbf{28} & \textbf{25/28} & \textbf{0,84} \\
+\textbf{Tous} & \textbf{0,988} & \textbf{0,82} & \textbf{0,48} & \textbf{25/28} & \textbf{0,84} \\
 \bottomrule
 \end{tabular}\\[2pt]
-{\scriptsize HD95 et ASSD en mm~; retrouvé = IoU $>0{,}5$.}
-\normalsize
+{\scriptsize HD95, ASSD en mm~; retrouvé = IoU $>0{,}5$.}
+\small
 \vskip0.2cm
 \begin{itemize}
-\item Anatomie quasi parfaite (mais cas vus à l'entraînement).
-\item Fragments~: 3 cas parfaits, \textbf{002} et \textbf{003} plus difficiles.
-\item Filtre anatomique ajouté~: sans lui, fuites de 437 et 256~mL (001, 002).
+\item \textbf{Os}~: presque parfait, mais il a déjà vu ces cas.
+\item \textbf{Fragments}~: 25 sur 28 retrouvés~; le cas \alert{002} est le plus dur.
+\item Il débordait hors de l'os~: on a ajouté un \textbf{filtre} (sinon jusqu'à 437~mL de faux os).
 \end{itemize}
-\column{0.40\textwidth}
+\column{0.43\textwidth}
 \centering
-\includegraphics[width=\linewidth]{fsn_multiview_case_001.png}\\
-{\scriptsize Cas 001~: VT, anatomie, fragments (secondaires en magenta).}
+\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{fsn_multiview_case_003.png}\\
+{\scriptsize Cas 003~: vérité terrain, os, fragments (secondaires en magenta).}
 \end{columns}
 \end{frame}
 
@@ -459,44 +581,52 @@ Cas & DSC & HD95 & ASSD & $n$ VT & Retrouvés & IoU moy. \\
 \small
 \begin{columns}[T]
 \column{0.48\textwidth}
-\begin{block}{Objectif}
-Un seul \textbf{modèle de fondation 3D} pour le CT~: segmentation \textbf{automatique} de 127 structures \emph{et} correction \textbf{par clics 3D}.
-\end{block}
-\begin{block}{Données d'entraînement}
-$\approx$11\,000 CT publics et privés, 127 classes (dont des classes de type TotalSegmentator)~: hanche gauche (95), droite (96), sacrum (97).
-\end{block}
-\column{0.48\textwidth}
-\begin{block}{Comment il voit l'image}
+\textbf{Objectif}
 \begin{itemize}
-\item \textbf{Patchs 3D} en fenêtre glissante sur le CT rééchantillonné.
-\item Plus un \textbf{prompt}~: un numéro de classe (mode automatique) ou des points 3D (mode interactif).
-\item Ici~: mode automatique, prompts \texttt{[95, 96, 97]} seulement (mémoire GPU).
+\item Un seul \textbf{modèle de fondation 3D} pour le scanner.
+\item Deux modes~: \textbf{automatique} (127 structures) ou \textbf{par clics} pour corriger.
 \end{itemize}
-\end{block}
+\vskip0.2cm
+\textbf{Données d'entraînement}
+\begin{itemize}
+\item $\approx$11\,000 scanners, publics et privés.
+\item Il connaît déjà la hanche G (n°\,95), la hanche D (96) et le sacrum (97).
+\end{itemize}
+\column{0.48\textwidth}
+\textbf{Comment il voit l'image}
+\begin{itemize}
+\item Le volume 3D, découpé en \textbf{petits cubes} analysés un par un.
+\item Plus une \textbf{consigne}~: le numéro de la structure voulue, ou des clics.
+\end{itemize}
+\vskip0.2cm
+\textbf{Dans notre étude}
+\begin{itemize}
+\item Mode automatique, seulement les \textbf{3 os} du bassin (95, 96, 97)~: sinon la mémoire du GPU ne suffit pas.
+\end{itemize}
 \end{columns}
 \end{frame}
 
 \begin{frame}{VISTA3D~: architecture}
 \small
 \centering
-\begin{tikzpicture}[font=\scriptsize,
-  box/.style={draw=IMSBlue,fill=IMSBlue!12,rounded corners=2pt,align=center,minimum height=0.9cm,text width=2.4cm},
-  hot/.style={draw=IMSOrange,fill=IMSOrange!15,rounded corners=2pt,align=center,minimum height=0.9cm,text width=3.0cm},
+\begin{tikzpicture}[font=\footnotesize,
+  box/.style={draw=IMSBlue,fill=IMSBlue!12,rounded corners=2pt,align=center,minimum height=1.1cm,text width=2.5cm},
+  hot/.style={draw=IMSOrange,fill=IMSOrange!15,rounded corners=2pt,align=center,minimum height=1.0cm,text width=3.6cm},
   ar/.style={->,thick,IMSBlue}]
-\node[box] (ct) {Patch CT 3D};
-\node[box,right=0.6cm of ct,minimum height=2.2cm] (bb) {Backbone 3D\\\textbf{SegResNet}\\(encodeur-décodeur\\à blocs résiduels)};
-\node[hot,right=0.9cm of bb,yshift=0.85cm] (auto) {Branche \textbf{automatique}\\n° de classe $\rightarrow$ embedding};
-\node[hot,right=0.9cm of bb,yshift=-0.85cm] (pt) {Branche \textbf{interactive}\\points 3D (type SAM)};
-\node[box,right=0.6cm of auto,yshift=-0.85cm] (out) {Masques\\par classe};
+\node[box] (ct) {\textbf{Cube de scanner}\\(3D)};
+\node[box,right=0.7cm of ct,minimum height=2.4cm] (bb) {\textbf{Réseau 3D}\\SegResNet\\(encodeur--décodeur)};
+\node[hot,right=0.9cm of bb,yshift=0.75cm] (auto) {\textbf{Mode automatique}\\«~trouve l'os n°\,95~»};
+\node[hot,right=0.9cm of bb,yshift=-0.75cm] (pt) {\textbf{Mode clics}\\«~c'est ici~»};
+\node[box,right=0.7cm of auto,yshift=-0.75cm] (out) {\textbf{Masque}\\de la structure};
 \draw[ar] (ct) -- (bb);
 \draw[ar] (bb.east) -- (auto.west); \draw[ar] (bb.east) -- (pt.west);
 \draw[ar] (auto.east) -- (out.west); \draw[ar] (pt.east) -- (out.west);
 \end{tikzpicture}
-\vskip0.4cm
+\vskip0.5cm
 \begin{itemize}
-\item Le backbone produit une carte de \textbf{features 3D} par voxel.
-\item Mode automatique~: chaque classe a un \textbf{vecteur appris}~; le masque vient de la comparaison features $\leftrightarrow$ vecteur.
-\item Mode interactif~: les clics sont encodés comme dans SAM, puis fusionnés avec la sortie automatique.
+\item Le \textbf{réseau 3D} décrit chaque voxel par une liste de caractéristiques.
+\item \textbf{Mode automatique}~: chaque structure a sa propre «~signature~» apprise~; le masque = les voxels qui lui ressemblent.
+\item \textbf{Mode clics}~: les clics de l'utilisateur corrigent ce résultat (même idée que SAM).
 \end{itemize}
 \end{frame}
 
@@ -516,21 +646,22 @@ Cas & DSC & HD95 (mm) & ASSD (mm) \\
 004 & 0,945 & 1,19 & 0,44 \\
 005 & 0,953 & 1,00 & 0,48 \\
 \midrule
-\textbf{Moy.} & $\mathbf{0{,}949}$ & $\mathbf{1{,}25}$ & $\mathbf{0{,}51}$ \\
+\textbf{Moy.} & \textbf{0,949} & \textbf{1,25} & \textbf{0,51} \\
 \bottomrule
 \end{tabular}\\[2pt]
 {\scriptsize Moyenne des 3 os par cas.}
-\column{0.52\textwidth}
-\begin{exampleblock}{Ce qu'on retient}
+\column{0.50\textwidth}
+\textbf{Ce qu'on retient}
 \begin{itemize}
-\item \textbf{Meilleur modèle «~honnête~»}~: dépasse TotalSegmentator (0,949 vs 0,934) sans avoir vu nos cas.
-\item Le plus rapide~: $<1$~min par cas.
-\item Seul point faible~: \textbf{sacrum du cas 001} (DSC 0,924, HD95 2,97~mm).
+\item \textbf{Meilleur modèle «~honnête~»}~: mieux que TotalSegmentator (0,949 vs 0,934), \alert{sans avoir vu nos cas}.
+\item Le \textbf{plus rapide}~: moins d'1~min par cas.
+\item Un seul point faible~: le \textbf{sacrum du cas 001} (DSC 0,92).
 \end{itemize}
-\end{exampleblock}
-\begin{alertblock}{Limite}
-Comme TotalSegmentator, il ne voit que l'\textbf{os entier}~: aucun fragment.
-\end{alertblock}
+\vskip0.2cm
+\textbf{Limite}
+\begin{itemize}
+\item Comme TotalSegmentator, il ne voit que l'\textbf{os entier}~: \alert{aucun fragment}.
+\end{itemize}
 \end{columns}
 \end{frame}
 
@@ -566,23 +697,23 @@ Boîtes 2D tirées de TotalSegmentator (pas de la VT), une par os et par coupe a
 \begin{frame}{MedSAM~: architecture}
 \small
 \centering
-\begin{tikzpicture}[font=\scriptsize,
-  box/.style={draw=IMSBlue,fill=IMSBlue!12,rounded corners=2pt,align=center,minimum height=1.0cm,text width=2.4cm},
-  hot/.style={draw=IMSOrange,fill=IMSOrange!15,rounded corners=2pt,align=center,minimum height=1.0cm,text width=2.4cm},
+\begin{tikzpicture}[font=\footnotesize,
+  box/.style={draw=IMSBlue,fill=IMSBlue!12,rounded corners=2pt,align=center,minimum height=1.2cm,text width=2.5cm},
+  hot/.style={draw=IMSOrange,fill=IMSOrange!15,rounded corners=2pt,align=center,minimum height=1.2cm,text width=2.5cm},
   ar/.style={->,thick,IMSBlue}]
-\node[box] (img) {Coupe 2D\\$1024\times1024$};
-\node[box,right=0.6cm of img] (enc) {Encodeur d'image\\\textbf{ViT-B}\\(12 blocs transformer)};
-\node[box,right=0.6cm of enc] (emb) {Embedding\\$64\times64\times256$};
-\node[hot,right=0.6cm of emb] (dec) {Décodeur de masque\\(2 blocs transformer)};
-\node[box,right=0.6cm of dec] (out) {Masque\\binaire};
-\node[hot,below=0.5cm of dec] (pr) {Encodeur de prompt\\(boîte $\rightarrow$ 2 tokens)};
-\draw[ar] (img) -- (enc); \draw[ar] (enc) -- (emb); \draw[ar] (emb) -- (dec); \draw[ar] (dec) -- (out); \draw[ar] (pr) -- (dec);
+\node[box] (img) {\textbf{Une coupe 2D}\\du scanner};
+\node[box,right=0.7cm of img] (enc) {\textbf{Encodeur d'image}\\ViT-B (lourd)\\«~comprend l'image~»};
+\node[hot,right=0.7cm of enc] (dec) {\textbf{Décodeur}\\(léger)\\«~dessine le masque~»};
+\node[box,right=0.7cm of dec] (out) {\textbf{Masque 2D}\\de l'objet};
+\node[hot,below=0.6cm of dec] (pr) {\textbf{Boîte}\\autour de l'objet};
+\draw[ar] (img) -- (enc); \draw[ar] (enc) -- (dec); \draw[ar] (dec) -- (out); \draw[ar] (pr) -- (dec);
 \end{tikzpicture}
 \vskip0.4cm
 \begin{itemize}
-\item L'image est coupée en \textbf{patchs $16\times16$}~; le ViT-B (lourd) calcule une fois l'embedding de la coupe.
-\item Le décodeur (léger) croise l'embedding et la boîte (attention dans les deux sens), puis suréchantillonne le masque.
-\item MedSAM réentraîne l'encodeur d'image et le décodeur de SAM sur les données médicales.
+\item \textbf{Encodeur}~: découpe la coupe en petits carrés et la résume (un \emph{transformer}, comme dans SAM).
+\item \textbf{Décodeur}~: combine ce résumé avec la \textbf{boîte} pour dessiner le masque.
+\item MedSAM = \textbf{SAM réentraîné} sur des images médicales.
+\item \alert{Tout est en 2D}~: chaque coupe est traitée seule, puis on empile les masques.
 \end{itemize}
 \end{frame}
 
@@ -594,171 +725,172 @@ Boîtes 2D tirées de TotalSegmentator (pas de la VT), une par os et par coupe a
 \centering
 \begin{tabular}{@{}lccc@{}}
 \toprule
-Structure & DSC & HD95 (mm) & ASSD (mm) \\
+Os & DSC & HD95 (mm) & ASSD (mm) \\
 \midrule
 Sacrum & 0,692 & 9,7 & 2,81 \\
-Iliaque G & 0,456 & 27,7 & 6,09 \\
-Iliaque D & 0,496 & 25,7 & 5,49 \\
+Hanche G & 0,456 & 27,7 & 6,09 \\
+Hanche D & 0,496 & 25,7 & 5,49 \\
 \midrule
-\textbf{Moy.} & $\mathbf{0{,}548}$ & $\mathbf{21{,}0}$ & $\mathbf{4{,}80}$ \\
+\textbf{Moy.} & \textbf{0,548} & \textbf{21,0} & \textbf{4,80} \\
 \bottomrule
 \end{tabular}
-\vskip0.2cm
+\vskip0.3cm
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 Cas & 001 & 002 & 003 & 004 & 005 \\
 \midrule
-Volume prédit / VT & $\times2{,}0$ & $\times1{,}9$ & $\times2{,}2$ & $\times1{,}9$ & $\times1{,}9$ \\
+Volume prédit / réel & $\times$2,0 & $\times$1,9 & $\times$2,2 & $\times$1,9 & $\times$1,9 \\
 \bottomrule
 \end{tabular}}
-\normalsize
+\small
 \vskip0.2cm
 \begin{itemize}
-\item Volume \alert{doublé} sur \emph{tous} les cas~: déborde sur les tissus mous.
-\item Pire sur les iliaques, dont la forme change vite d'une coupe à l'autre.
+\item Volume \alert{doublé} sur \textbf{tous} les cas~: il déborde autour de l'os.
+\item Pire sur les \textbf{hanches}.
 \end{itemize}
-\column{0.50\textwidth}
-\centering
-\includegraphics[width=\linewidth]{medsam_overlay_case_001.png}\\
-{\scriptsize Cas 001~: VT (haut) vs MedSAM (bas).}
+\column{0.48\textwidth}
+\textbf{Pourquoi}
+\begin{itemize}
+\item \textbf{2D}~: il ne voit jamais les coupes voisines.
+\item La \textbf{boîte} autour d'un os contient beaucoup de tissus mous.
+\item Jamais entraîné sur des bassins fracturés.
+\end{itemize}
+\vskip0.2cm
+\textbf{À retenir}
+\begin{itemize}
+\item \alert{Pas utilisable seul} pour l'os~: seulement comme outil, avec un humain qui corrige.
+\end{itemize}
 \end{columns}
 \end{frame}
 
-%=====================================================================
-\section{nnInteractive}
-%=====================================================================
-\framecard[IMSOrange]{nnInteractive\\\vspace{4pt}\normalsize Isensee \textit{et~al.}, 2025 (DKFZ)}
+% %=====================================================================
+% \section{nnInteractive}
+% %=====================================================================
+% \framecard[IMSOrange]{nnInteractive\\\vspace{4pt}\normalsize Isensee \textit{et~al.}, 2025 (DKFZ)}
 
-\begin{frame}{nnInteractive~: fiche du modèle}
-\small
-\begin{columns}[T]
-\column{0.48\textwidth}
-\begin{block}{Objectif}
-Segmenter \textbf{en 3D} n'importe quel objet à partir d'interactions~: clics, boîtes, gribouillis, lasso. Un outil de \textbf{correction rapide}.
-\end{block}
-\begin{block}{Données d'entraînement}
-Plus de 120 jeux de données 3D (CT, IRM, PET\ldots), même famille que nnU-Net / TotalSegmentator.
-\end{block}
-\column{0.48\textwidth}
-\begin{block}{Comment il voit l'image}
-\begin{itemize}
-\item Le \textbf{volume 3D} + les interactions transformées en \textbf{cartes 3D} (clics positifs / négatifs, masque précédent), ajoutées comme canaux d'entrée.
-\item Ici~: \textbf{1 clic positif} au centroïde de chaque fragment de la VT, remise à zéro entre fragments (cas 002).
-\end{itemize}
-\end{block}
-\end{columns}
-\vskip0.2cm
-\centering
-\begin{tikzpicture}[font=\scriptsize,
-  box/.style={draw=IMSBlue,fill=IMSBlue!12,rounded corners=2pt,align=center,minimum height=0.8cm,text width=2.5cm},
-  hot/.style={draw=IMSOrange,fill=IMSOrange!15,rounded corners=2pt,align=center,minimum height=0.8cm,text width=2.5cm},
-  ar/.style={->,thick,IMSBlue}]
-\node[box] (ct) {CT 3D};
-\node[hot,below=0.15cm of ct] (cl) {Clics, boîtes, masque précédent};
-\node[box,right=0.8cm of ct,yshift=-0.5cm,minimum height=1.4cm] (net) {U-Net 3D\\à encodeur résiduel\\(nnU-Net ResEnc)};
-\node[box,right=0.8cm of net] (out) {Masque 3D\\de l'objet};
-\draw[ar] (ct.east) -- (net.west); \draw[ar] (cl.east) -- (net.west); \draw[ar] (net) -- (out);
-\end{tikzpicture}
-\end{frame}
+% \begin{frame}{nnInteractive~: fiche du modèle}
+% \small
+% \begin{columns}[T]
+% \column{0.48\textwidth}
+% \begin{block}{Objectif}
+% Segmenter \textbf{en 3D} n'importe quel objet à partir d'interactions~: clics, boîtes, gribouillis, lasso. Un outil de \textbf{correction rapide}.
+% \end{block}
+% \begin{block}{Données d'entraînement}
+% Plus de 120 jeux de données 3D (CT, IRM, PET\ldots), même famille que nnU-Net / TotalSegmentator.
+% \end{block}
+% \column{0.48\textwidth}
+% \begin{block}{Comment il voit l'image}
+% \begin{itemize}
+% \item Le \textbf{volume 3D} + les interactions transformées en \textbf{cartes 3D} (clics positifs / négatifs, masque précédent), ajoutées comme canaux d'entrée.
+% \item Ici~: \textbf{1 clic positif} au centroïde de chaque fragment de la VT, remise à zéro entre fragments (cas 002).
+% \end{itemize}
+% \end{block}
+% \end{columns}
+% \vskip0.2cm
+% \centering
+% \begin{tikzpicture}[font=\scriptsize,
+%   box/.style={draw=IMSBlue,fill=IMSBlue!12,rounded corners=2pt,align=center,minimum height=0.8cm,text width=2.5cm},
+%   hot/.style={draw=IMSOrange,fill=IMSOrange!15,rounded corners=2pt,align=center,minimum height=0.8cm,text width=2.5cm},
+%   ar/.style={->,thick,IMSBlue}]
+% \node[box] (ct) {CT 3D};
+% \node[hot,below=0.15cm of ct] (cl) {Clics, boîtes, masque précédent};
+% \node[box,right=0.8cm of ct,yshift=-0.5cm,minimum height=1.4cm] (net) {U-Net 3D\\à encodeur résiduel\\(nnU-Net ResEnc)};
+% \node[box,right=0.8cm of net] (out) {Masque 3D\\de l'objet};
+% \draw[ar] (ct.east) -- (net.west); \draw[ar] (cl.east) -- (net.west); \draw[ar] (net) -- (out);
+% \end{tikzpicture}
+% \end{frame}
 
-\begin{frame}{nnInteractive~: résultats (cas 002)}
-\small
-\centering
-\footnotesize
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
-Cas 002, IoU par fragment & Sacrum 1 & Sacrum 2 (21 mL) & Iliaque G & Iliaque D 1 & D 2 (8 mL) & D 3 (10 mL) \\
-\midrule
-FracSegNet (automatique) & 0,902 & 0,440 & 0,984 & 0,982 & 0,538 & 0,000 \\
-nnInteractive (1 clic/fragment) & 0,786 & 0,459 & 0,951 & 0,947 & 0,432 & 0,077 \\
-\bottomrule
-\end{tabular}}
-\vskip0.5cm
-\normalsize
-\begin{itemize}
-\item Testé sur le cas le plus difficile (002), en 15--25~s.
-\item Un seul clic ne suffit pas~: IoU moyen \textbf{0,61} vs \textbf{0,64} pour FracSegNet.
-\item Les fragments \textbf{non déplacés} restent ambigus, même avec un humain qui pointe le bon endroit.
-\item $\Rightarrow$ à utiliser en mode \alert{itératif} (clics négatifs, corrections)~: un outil d'\textbf{édition} pour le clinicien, pas un remplaçant.
-\end{itemize}
-\end{frame}
+% \begin{frame}{nnInteractive~: résultats (cas 002)}
+% \small
+% \centering
+% \footnotesize
+% \resizebox{\linewidth}{!}{%
+% \begin{tabular}{@{}lcccccc@{}}
+% \toprule
+% Cas 002, IoU par fragment & Sacrum 1 & Sacrum 2 (21 mL) & Iliaque G & Iliaque D 1 & D 2 (8 mL) & D 3 (10 mL) \\
+% \midrule
+% FracSegNet (automatique) & 0,902 & 0,440 & 0,984 & 0,982 & 0,538 & 0,000 \\
+% nnInteractive (1 clic/fragment) & 0,786 & 0,459 & 0,951 & 0,947 & 0,432 & 0,077 \\
+% \bottomrule
+% \end{tabular}}
+% \vskip0.5cm
+% \normalsize
+% \begin{itemize}
+% \item Testé sur le cas le plus difficile (002), en 15--25~s.
+% \item Un seul clic ne suffit pas~: IoU moyen \textbf{0,61} vs \textbf{0,64} pour FracSegNet.
+% \item Les fragments \textbf{non déplacés} restent ambigus, même avec un humain qui pointe le bon endroit.
+% \item $\Rightarrow$ à utiliser en mode \alert{itératif} (clics négatifs, corrections)~: un outil d'\textbf{édition} pour le clinicien, pas un remplaçant.
+% \end{itemize}
+% \end{frame}
 
 %=====================================================================
 \section{Modèle de diffusion}
 %=====================================================================
-\framecard[IMSOrange]{Modèle de diffusion\\\vspace{4pt}\normalsize piste exploratoire (adapté de Liu \textit{et~al.}, Sci.~Rep.~2024)}
-
-\begin{frame}{Diffusion~: fiche du modèle}
+\begin{frame}{Piste exploratoire~: un modèle de diffusion}
+\framesubtitle{adapté de Liu \textit{et~al.}, Sci.~Rep.~2024 (tumeurs cérébrales en IRM)}
 \small
 \begin{columns}[T]
-\column{0.48\textwidth}
-\begin{block}{Objectif}
-Tester une approche \textbf{générative}~: partir d'un masque de bruit et le «~débruiter~» pas à pas, guidé par le CT, jusqu'à la segmentation.
-\end{block}
-\begin{block}{Données d'entraînement}
-Aucun modèle pré-entraîné pour le bassin~: \textbf{entraîné de zéro} sur les coupes axiales des cas \textbf{001--004} (Colab), test sur \textbf{005}. Méthode d'origine~: tumeurs cérébrales en IRM (BraTS).
-\end{block}
-\column{0.48\textwidth}
-\begin{block}{Comment il voit l'image}
+\column{0.50\textwidth}
+\textbf{L'idée}
 \begin{itemize}
-\item \textbf{Une coupe 2D}, fenêtre osseuse HU [$-200$, 1000] ramenée dans [0, 1], 192$^2$ (local) ou 224$^2$ (Colab).
-\item Le CT est \textbf{concaténé} au masque bruité à chaque étape.
-\item Prédiction coupe par coupe, puis \textbf{recollage 3D} (fermeture le long de z, plus grandes composantes).
+\item Partir d'un masque de \textbf{bruit} et le «~nettoyer~» pas à pas, guidé par le scanner, jusqu'à obtenir la segmentation.
 \end{itemize}
-\end{block}
-\end{columns}
-\end{frame}
-
-\begin{frame}{Diffusion~: architecture}
-\small
-\begin{columns}[c]
-\column{0.52\textwidth}
-\centering
-\unetdiagram{Masque bruité + CT}{Masque propre}
+\vskip0.15cm
+\textbf{Ce que j'ai fait}
+\begin{itemize}
+\item U-Net \textbf{2D}~: coupe de scanner + masque bruité en entrée.
+\item \textbf{Entraîné de zéro} (aucun modèle existant pour le bassin) sur les cas 001--004, test sur 005.
+\item Coupes prédites une par une, puis empilées en 3D.
+\end{itemize}
 \column{0.46\textwidth}
-\begin{itemize}
-\item \textbf{U-Net 2D conditionnel}~: entrée 5 canaux (4 classes bruitées + 1 CT), 32 $\rightarrow$ 64 $\rightarrow$ 128 $\rightarrow$ 256 filtres.
-\item Chaque bloc = double conv. + \textbf{embedding du pas de temps} $t$ (sinusoïdal)~: le réseau sait à quel niveau de bruit il est.
-\item $T=100$ pas (local) à 1\,000~; il prédit \textbf{directement le masque propre}.
-\item Perte~: entropie croisée pondérée + Dice pondéré.
-\item 2\textsuperscript{e} réseau binaire pour les \textbf{fragments secondaires}, moyenné sur plusieurs tirages.
-\end{itemize}
-\end{columns}
-\end{frame}
-
-\begin{frame}{Diffusion~: résultats sur les 5 cas}
-\small
-\begin{columns}[T]
-\column{0.44\textwidth}
+\textbf{Résultat (DSC)}\\[3pt]
 \footnotesize
 \centering
-\begin{tabular}{@{}llcc@{}}
+\begin{tabular}{@{}lcc@{}}
 \toprule
-Cas & Rôle & DSC & HD95 (mm) \\
+Cas & Rôle & DSC \\
 \midrule
-001 & entraînement & 0,07 & 132 \\
-002 & entraînement & 0,19 & 145 \\
-003 & entraînement & 0,22 & 128 \\
-004 & entraînement & 0,25 & 120 \\
-005 & \textbf{test} & 0,08 & 156 \\
+001--004 & entraînement & 0,07 à 0,25 \\
+005 & \textbf{test} & 0,08 \\
 \midrule
-\textbf{Moy.} & & $\mathbf{0{,}16}$ & $\mathbf{136}$ \\
+\textbf{Moy.} & & \textbf{0,16} \\
 \bottomrule
-\end{tabular}\\[2pt]
-{\scriptsize Moyenne des 3 os par cas.}
-\column{0.54\textwidth}
-\begin{alertblock}{Échec, et pourquoi}
-\begin{itemize}
-\item Échoue \textbf{même sur les cas d'entraînement}~: le modèle n'a pas appris (sous-apprentissage), pas seulement un problème de généralisation.
-\item 4 cas, c'est bien trop peu pour un modèle génératif entraîné de zéro.
-\item 2D~: aucune cohérence entre coupes.
-\end{itemize}
+\end{tabular}
+\small
+\vskip0.3cm
+\begin{alertblock}{Échec}
+Il échoue \textbf{même sur ses cas d'entraînement}~: il n'a pas appris. 4 cas, c'est bien trop peu pour un modèle génératif.
 \end{alertblock}
-\begin{block}{Ce qui manque (piste)}
-Avec plus de données~: créer des \textbf{fractures synthétiques}, ou proposer plusieurs segmentations pour signaler les \textbf{frontières incertaines}.
-\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Diffusion~: un manque dans la recherche}
+\small
+\begin{columns}[T]
+\column{0.48\textwidth}
+\textbf{Le constat}
+\begin{itemize}
+\item Dans ma revue, \alert{aucun travail} n'utilise la diffusion pour segmenter les \textbf{fragments du bassin}.
+\item Tous les modèles publiés (FracSegNet, PENGWIN) sont des \textbf{U-Net classiques}.
+\item La diffusion marche pourtant ailleurs~: cerveau, IRM, petits jeux de données.
+\end{itemize}
+\vskip0.2cm
+\textbf{Pourquoi mon essai a échoué}
+\begin{itemize}
+\item Trop peu de données (4 cas).
+\item 2D seulement~: pas de lien entre les coupes.
+\end{itemize}
+\column{0.48\textwidth}
+\textbf{Ce que la diffusion pourrait apporter}
+\begin{itemize}
+\item \textbf{Plusieurs segmentations} pour un même scanner~: là où elles ne sont pas d'accord, la \alert{frontière est incertaine} $\Rightarrow$ à vérifier par le chirurgien.
+\item \textbf{Créer des fractures synthétiques} pour avoir plus de données d'entraînement.
+\end{itemize}
+\vskip0.2cm
+\begin{exampleblock}{Pour y arriver}
+Un modèle \textbf{3D}, pré-entraîné sur des bassins sains, puis affiné sur PENGWIN (150 cas).
+\end{exampleblock}
 \end{columns}
 \end{frame}
 
@@ -784,15 +916,38 @@ FracSegNet\textsuperscript{*} & \textbf{0,984} & \textbf{0,988} & \textbf{0,991}
 \bottomrule
 \end{tabular}}\\[2pt]
 {\scriptsize \textsuperscript{*}Avec filtre anatomique~; cas vus à l'entraînement $\Rightarrow$ scores optimistes.}
-\vskip0.2cm
-\includegraphics[width=0.85\linewidth]{ts_error_coronal.png}\\
-{\scriptsize Erreurs TotalSegmentator~: vert = accord, rouge = faux positifs, bleu = faux négatifs.}
-\vskip0.1cm
+\vskip0.5cm
 \normalsize
-\begin{itemize}
-\item \textbf{3D $>$ 2D}~: les deux modèles 2D (MedSAM, diffusion) sont loin derrière.
-\item L'anatomie est \alert{résolue} par un modèle générique 3D (VISTA3D, TotalSegmentator).
-\end{itemize}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{exampleblock}{3D $>$ 2D}
+Les deux modèles 2D (MedSAM, diffusion) sont loin derrière les modèles 3D.
+\end{exampleblock}
+\column{0.48\textwidth}
+\begin{block}{Anatomie résolue}
+Un modèle générique 3D (VISTA3D, TotalSegmentator) suffit~: DSC 0,93--0,95, HD95 $\approx$ 1--1,6~mm.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Cartes d'erreur (1/2)~: TotalSegmentator}
+\centering
+\includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{ts_error_maps.png}\\[4pt]
+\small
+\textcolor{green!55!black}{\textbf{Vert}}~: accord \quad
+\textcolor{red!80!black}{\textbf{Rouge}}~: faux positifs \quad
+\textcolor{blue!80!black}{\textbf{Bleu}}~: faux négatifs\\[3pt]
+Un \textbf{liseré rouge} régulier ($\approx$1--2~mm) autour de l'os~: une autre façon de tracer le bord (\alert{convention de contour}), pas une vraie erreur.
+\end{frame}
+
+\begin{frame}{Cartes d'erreur (2/2)~: FracSegNet}
+\centering
+\includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{fsn_error_maps.png}\\[4pt]
+\small
+\textcolor{green!55!black}{\textbf{Vert}}~: accord \quad
+\textcolor{red!80!black}{\textbf{Rouge}}~: faux positifs \quad
+\textcolor{blue!80!black}{\textbf{Bleu}}~: faux négatifs\\[3pt]
+Presque tout est \textbf{vert}~: FracSegNet \alert{colle à la vérité terrain} (mais il a déjà vu ces cas).
 \end{frame}
 
 \begin{frame}{Comparaison~: fragments (FracSegNet)}
@@ -826,44 +981,100 @@ Fragments principaux excellents (DSC $\approx0{,}99$)~; 25 fragments sur 28 retr
 \end{columns}
 \end{frame}
 
-\begin{frame}{Analyse qualitative~: réussite (cas 004) vs échec (cas 002)}
+\begin{frame}{Analyse qualitative~: réussite (cas 001) vs échec (cas 002)}
 \begin{columns}[T]
 \column{0.49\textwidth}
 \centering
-\includegraphics[width=\linewidth]{success.png}\\
-{\scriptsize\textbf{Cas 004}~: 3 secondaires retrouvés (IoU 0,79--0,96).}
-\vskip0.2cm
+\includegraphics[height=0.42\textheight,keepaspectratio]{fsn_multiview_case_001.png}\\
+{\scriptsize\textbf{Cas 001}~: VT / anatomie / fragments~; 4/4 retrouvés (IoU moy. 0,97).}
+\vskip0.15cm
 \begin{exampleblock}{Pourquoi ça marche}
 \small Fragments \textbf{nettement déplacés}, trait franc~: le réseau voit une vraie discontinuité corticale.
 \end{exampleblock}
 \column{0.49\textwidth}
 \centering
-\includegraphics[width=\linewidth]{failure.png}\\
-{\scriptsize\textbf{Cas 002}~: haut = VT, bas = FracSegNet (secondaires en magenta).}
-\vskip0.2cm
+\includegraphics[height=0.42\textheight,keepaspectratio]{qual_3d_failure.png}\\
+{\scriptsize\textbf{Cas 002}~: 6 fragments, plusieurs petits et peu déplacés~; 4/6 retrouvés (IoU moy. 0,64).}
+\vskip0.15cm
 \begin{alertblock}{Pourquoi ça échoue}
 \small Fragment sacré non séparé, îlot isolé loin de l'os, faux fragment sur un os intact.
 \end{alertblock}
 \end{columns}
-\framefill
-{\tiny Cas choisis par un score \emph{ad hoc} (DSC + LDSC $-$ 0,01 HD95), utilisé seulement pour trier les figures.}
+\vskip0.08cm
+{\tiny Classement par un score \emph{ad hoc} (DSC + LDSC $-$ 0,01 HD95), utilisé seulement pour trier les cas~: 002 est dernier~; 004 (premier) et 001 sont des réussites comparables.}
 \end{frame}
 
 \begin{frame}{Cas 002~: trois causes d'échec}
-\begin{columns}[c]
-\column{0.5\textwidth}
+\small
+\begin{columns}[T]
+\column{0.32\textwidth}
+\centering
+\includegraphics[width=\linewidth]{point1_sacrum_frag2_3d.png}\\[2pt]
 \begin{enumerate}
 \item \textbf{Fragment sacré} (21~mL) confondu à 53\,\% avec le principal~: peu déplacé, sans trait visible.
+\end{enumerate}
+\column{0.32\textwidth}
+\centering
+\includegraphics[width=\linewidth]{point2_hip_right_islet_3d.png}\\[2pt]
+\begin{enumerate}\setcounter{enumi}{1}
 \item \textbf{Îlot isolé} loin de l'iliaque droit~: volume juste (20 vs 19~mL) mais HD95 = 251~mm $\Rightarrow$ garder la plus grande composante.
+\end{enumerate}
+\column{0.32\textwidth}
+\centering
+\includegraphics[width=\linewidth]{point3_hip_left_fp_3d.png}\\[2pt]
+\begin{enumerate}\setcounter{enumi}{2}
 \item \textbf{Faux fragment} (2,6~mL) sur l'iliaque gauche intact~: modèle entraîné uniquement sur des bassins fracturés.
 \end{enumerate}
-\column{0.48\textwidth}
-\centering
-\includegraphics[width=\linewidth]{p1_axial.png}\\[2pt]
-\includegraphics[width=0.75\linewidth]{p2_islet.png}
 \end{columns}
-\vskip0.2cm
+\vskip0.15cm
+{\centering\tiny Rendus 3D locaux~: magenta = fragments secondaires prédits par FracSegNet.\par}
+\vskip0.1cm
 \centering\alert{Taille et déplacement expliquent l'essentiel des 3 fragments manqués.}
+\end{frame}
+
+%=====================================================================
+\section{Pipeline d'annotation}
+%=====================================================================
+\framecard{Vers un outil d'annotation\\\vspace{4pt}\normalsize Pipeline semi-automatique avec 3D Slicer}
+
+\begin{frame}{Pipeline d'annotation en 4 étapes}
+\framesubtitle{la machine propose, l'expert corrige}
+\small
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  auto/.style={draw=IMSBlue,fill=IMSBlue!12,rounded corners=2pt,align=center,minimum height=1.4cm,text width=2.75cm},
+  man/.style={draw=IMSOrange,fill=IMSOrange!15,rounded corners=2pt,align=center,minimum height=1.4cm,text width=2.75cm},
+  ar/.style={->,thick,IMSBlue}]
+\node[auto] (s1) {\textbf{1. Machine}\\les modèles segmentent les os};
+\node[man,right=0.45cm of s1] (s2) {\textbf{2. Expert}\\corrige les os\\dans 3D Slicer};
+\node[auto,right=0.45cm of s2] (s3) {\textbf{3. Machine}\\FracSegNet coupe les os corrigés en fragments};
+\node[man,right=0.45cm of s3] (s4) {\textbf{4. Expert}\\vérifie et corrige les fragments};
+\draw[ar] (s1) -- (s2); \draw[ar] (s2) -- (s3); \draw[ar] (s3) -- (s4);
+\end{tikzpicture}
+\vskip0.5cm
+\begin{columns}[T]
+\column{0.48\textwidth}
+\textbf{Comment ça marche}
+\begin{itemize}
+\item \textcolor{IMSBlue}{\textbf{Bleu}}~: automatique (\texttt{pipline.ipynb}).
+\item \textcolor{IMSOrange}{\textbf{Orange}}~: l'expert, dans 3D Slicer.
+\item Chaque étape est vérifiée avant de passer à la suivante.
+\end{itemize}
+\column{0.48\textwidth}
+\textbf{Pourquoi}
+\begin{itemize}
+\item Les os sont bien trouvés~; les \textbf{fragments}, non (cas 002)~: il faut un expert.
+\item Corriger les os \textbf{d'abord} évite que FracSegNet déborde.
+\item On obtient de \alert{nouvelles annotations} pour réentraîner un modèle.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Pipeline~: étape 2 dans 3D Slicer}
+\centering
+\includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{slicer_overlays_case.png}\\[3pt]
+\small
+Les 4 modèles superposés sur le même scanner~: l'expert compare et \textbf{garde le meilleur}, puis corrige.
 \end{frame}
 
 %=====================================================================
@@ -887,7 +1098,7 @@ Fragments principaux excellents (DSC $\approx0{,}99$)~; 25 fragments sur 28 retr
 \begin{itemize}
 \item Tester sur des cas jamais vus (partition test, données locales).
 \item Supprimer les îlots isolés, affiner FracSegNet.
-\item Garder le clinicien dans la boucle (nnInteractive).
+\item Garder le clinicien dans la boucle~: pipeline 3D Slicer + nnInteractive pour corriger vite.
 \end{itemize}
 \end{block}
 \end{columns}
